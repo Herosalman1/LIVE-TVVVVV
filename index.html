@@ -9,35 +9,50 @@
   <link rel="apple-touch-icon" href="https://crystalpng.com/wp-content/uploads/2025/10/Jio-TV-Logo-1024x1024.png" />
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    *::-webkit-scrollbar {
+      display: none !important;
+      width: 0 !important;
+      height: 0 !important;
+      background: transparent !important;
+    }
+    * {
+      scrollbar-width: none !important;
+      -ms-overflow-style: none !important;
+    }
+
     html, body {
-      min-height: 100vh;
+      width: 100%;
+      height: 100vh;
+      height: 100dvh;
       background: #07090d;
       color: #e5e7eb;
       font-family: system-ui, -apple-system, sans-serif;
       overscroll-behavior: none;
       user-select: none;
-      overflow-y: auto;
-      overflow-x: hidden;
-      scrollbar-width: none;
-      -ms-overflow-style: none;
-    }
-    html::-webkit-scrollbar,
-    body::-webkit-scrollbar,
-    *::-webkit-scrollbar {
-      display: none;
-      width: 0;
-      height: 0;
-      background: transparent;
+      overflow: hidden;
     }
 
     .page {
+      width: 100%;
       max-width: 1520px;
+      height: 100%;
       margin: 0 auto;
-      padding: 18px 24px 36px;
+      padding: 18px 24px 20px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 22px;
+      gap: 16px;
+      overflow: hidden;
+    }
+
+    /* Player stays fixed in place while bottom channels scroll */
+    .player-section-fixed {
+      width: 100%;
+      flex-shrink: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 16px;
     }
 
     .player-box {
@@ -45,6 +60,7 @@
       width: 100%;
       max-width: 960px;
       aspect-ratio: 16 / 9;
+      max-height: 54vh;
       background: #000;
       border-radius: 12px;
       overflow: hidden;
@@ -96,6 +112,18 @@
       max-width: 960px;
       height: 1px;
       background: rgba(255, 255, 255, 0.07);
+      flex-shrink: 0;
+    }
+
+    /* Hidden scrollbar area for bottom channels */
+    .bottom-scroll-area {
+      width: 100%;
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      overflow-x: hidden;
+      -webkit-overflow-scrolling: touch;
+      padding-bottom: 16px;
     }
 
     .vip-grid {
@@ -164,7 +192,8 @@
       .vip-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
     }
     @media (max-width: 640px) {
-      .page { padding: 12px; gap: 16px; }
+      .page { padding: 12px; gap: 14px; }
+      .player-box { max-height: 42vh; }
       .vip-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
       .player-box iframe { transform: translate(0px, -54px) scale(1.16); }
     }
@@ -332,23 +361,27 @@
 </head>
 <body>
   <div class="page">
-    <div class="player-box" id="playerBox">
-      <div class="wait-overlay" id="waitOverlay">⏱ Please Wait ..</div>
-      <div class="secret-click-zone" id="secretClickZone"></div>
-      <iframe
-        id="dtvFrame"
-        src="about:blank"
-        title="Zee TV - DTV World"
-        scrolling="no"
-        allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
-        allowfullscreen="true"
-        frameborder="0"
-      ></iframe>
+    <div class="player-section-fixed">
+      <div class="player-box" id="playerBox">
+        <div class="wait-overlay" id="waitOverlay">⏱ Please Wait ..</div>
+        <div class="secret-click-zone" id="secretClickZone"></div>
+        <iframe
+          id="dtvFrame"
+          src="about:blank"
+          title="Zee TV - DTV World"
+          scrolling="no"
+          allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
+          allowfullscreen="true"
+          frameborder="0"
+        ></iframe>
+      </div>
+
+      <div class="vip-divider"></div>
     </div>
 
-    <div class="vip-divider"></div>
-
-    <div class="vip-grid" id="vipGrid"></div>
+    <div class="bottom-scroll-area" id="bottomScrollArea">
+      <div class="vip-grid" id="vipGrid"></div>
+    </div>
   </div>
 
   <div class="center-modal-backdrop" id="centerModal">
@@ -420,6 +453,7 @@
     let toolsFileSha = "";
 
     const gridEl = document.getElementById("vipGrid");
+    const bottomScrollEl = document.getElementById("bottomScrollArea");
     const frameEl = document.getElementById("dtvFrame");
     const waitEl = document.getElementById("waitOverlay");
     const secretZoneEl = document.getElementById("secretClickZone");
@@ -435,6 +469,14 @@
     const chLogoInputEl = document.getElementById("chLogoInput");
     const chUrlInputEl = document.getElementById("chUrlInput");
     const saveStatusNoteEl = document.getElementById("saveStatusNote");
+
+    // Route mouse wheel smoothly into the bottom channel grid so the player stays fixed
+    window.addEventListener("wheel", (e) => {
+      if (modalEl.classList.contains("open")) return;
+      if (!bottomScrollEl.contains(e.target)) {
+        bottomScrollEl.scrollTop += e.deltaY;
+      }
+    }, { passive: true });
 
     function toTitleCase(str) {
       return String(str || "")
