@@ -433,6 +433,35 @@
     const chUrlInputEl = document.getElementById("chUrlInput");
     const saveStatusNoteEl = document.getElementById("saveStatusNote");
 
+    function toTitleCase(str) {
+      return String(str || "")
+        .trim()
+        .replace(/\s+/g, " ")
+        .replace(/\S+/g, (word) => {
+          if (word.length === 1) return word.toUpperCase();
+          return word.charAt(0).toUpperCase() + word.slice(1).toLowerCase();
+        });
+    }
+
+    chNameInputEl.addEventListener("input", () => {
+      const start = chNameInputEl.selectionStart;
+      const end = chNameInputEl.selectionEnd;
+      const raw = chNameInputEl.value;
+      const formatted = raw.replace(/(^|[\s\-_/&(])([a-zA-Z])/g, (_, sep, ch) => sep + ch.toUpperCase());
+      if (formatted !== raw) {
+        chNameInputEl.value = formatted;
+        if (typeof start === "number" && typeof end === "number") {
+          chNameInputEl.setSelectionRange(start, end);
+        }
+      }
+    });
+
+    chNameInputEl.addEventListener("blur", () => {
+      if (chNameInputEl.value.trim()) {
+        chNameInputEl.value = toTitleCase(chNameInputEl.value);
+      }
+    });
+
     function isUnlockedFor24Hours() {
       const until = Number(localStorage.getItem(UNLOCK_STORAGE_KEY) || "0");
       if (!until || Date.now() > until) {
@@ -511,18 +540,19 @@
     function renderGrid() {
       gridEl.innerHTML = "";
       channels.forEach((ch, idx) => {
+        const displayName = toTitleCase(ch.name);
         const card = document.createElement("div");
         card.className = "vip-card" + (idx === currentIndex ? " active" : "");
 
         const logoVal = (ch.logo || "").trim();
         const isImgUrl = /^https?:\/\//i.test(logoVal) || /^\.?\//i.test(logoVal);
         const logoHtml = isImgUrl
-          ? `<img src="${logoVal}" alt="${ch.name}" />`
-          : `<span class="vip-logo-badge">${logoVal || ch.name}</span>`;
+          ? `<img src="${logoVal}" alt="${displayName}" />`
+          : `<span class="vip-logo-badge">${logoVal || displayName}</span>`;
 
         card.innerHTML = `
           <div class="vip-logo">${logoHtml}</div>
-          <div class="vip-name">${ch.name}</div>
+          <div class="vip-name">${displayName}</div>
         `;
         card.onclick = () => playCh(idx);
         gridEl.appendChild(card);
@@ -632,7 +662,7 @@
         return;
       }
 
-      const name = chNameInputEl.value.trim();
+      const name = toTitleCase(chNameInputEl.value);
       const logo = chLogoInputEl.value.trim();
       const url = chUrlInputEl.value.trim();
 
