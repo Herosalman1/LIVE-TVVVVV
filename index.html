@@ -294,28 +294,36 @@
       text-transform: uppercase;
       margin-bottom: -6px;
     }
+    .action-row {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 10px;
+      margin-top: 4px;
+    }
     .btn-save {
-      padding: 11px 14px;
+      padding: 12px 14px;
       border-radius: 10px;
       border: 0;
       background: #e50914;
       color: #fff;
-      font-size: 12.5px;
-      font-weight: 700;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
       cursor: pointer;
     }
-    .btn-mini {
-      padding: 8px 10px;
-      border-radius: 8px;
+    .btn-closed {
+      padding: 12px 14px;
+      border-radius: 10px;
       border: 1px solid rgba(255, 255, 255, 0.14);
-      background: #1c2232;
+      background: #252b3b;
       color: #e5e7eb;
-      font-size: 11.5px;
-      font-weight: 600;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
       cursor: pointer;
-      flex: 1;
     }
-    .mini-row { display: flex; gap: 8px; }
     .status-note { font-size: 11.5px; color: #34d399; min-height: 16px; }
   </style>
 </head>
@@ -373,13 +381,10 @@
       <label class="field-label" for="chUrlInput">URL</label>
       <input type="url" id="chUrlInput" class="modal-input" placeholder="https://..." />
 
-      <div class="mini-row">
-        <button type="button" class="btn-mini" id="copyJsonBtn">Copy tools.json</button>
-        <button type="button" class="btn-mini" id="downloadJsonBtn">Download tools.json</button>
-        <button type="button" class="btn-mini" id="closeAddBtn">Close</button>
+      <div class="action-row">
+        <button type="button" class="btn-save" id="saveChannelBtn">UPLOAD TO GITHUB</button>
+        <button type="button" class="btn-closed" id="closeAddBtn">CLOSED</button>
       </div>
-
-      <button type="button" class="btn-save" id="saveChannelBtn">Save Channel to GitHub tools.json</button>
       <div class="status-note" id="saveStatusNote"></div>
     </div>
   </div>
@@ -656,26 +661,6 @@
         saveStatusNoteEl.style.color = "#fbbf24";
         saveStatusNoteEl.textContent = `Save error (${err.message}). Repo access check karein.`;
       }
-    });
-
-    document.getElementById("copyJsonBtn").addEventListener("click", async () => {
-      const jsonText = JSON.stringify(channels, null, 2);
-      try {
-        await navigator.clipboard.writeText(jsonText);
-        saveStatusNoteEl.style.color = "#34d399";
-        saveStatusNoteEl.textContent = "tools.json copied!";
-      } catch (_) {
-        prompt("Copy tools.json:", jsonText);
-      }
-    });
-
-    document.getElementById("downloadJsonBtn").addEventListener("click", () => {
-      const blob = new Blob([JSON.stringify(channels, null, 2)], { type: "application/json" });
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(blob);
-      a.download = "tools.json";
-      a.click();
-      URL.revokeObjectURL(a.href);
     });
 
     document.addEventListener("contextmenu", (e) => e.preventDefault());
