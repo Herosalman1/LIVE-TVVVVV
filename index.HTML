@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>Zee TV Live — VIP</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      min-height: 100vh;
+      background: #07090d;
+      color: #e5e7eb;
+      font-family: system-ui, -apple-system, sans-serif;
+      overscroll-behavior: none;
+      user-select: none;
+      overflow-y: auto;
+      overflow-x: hidden;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+    html::-webkit-scrollbar,
+    body::-webkit-scrollbar,
+    *::-webkit-scrollbar {
+      display: none;
+      width: 0;
+      height: 0;
+      background: transparent;
+    }
+    .page {
+      max-width: 1520px;
+      margin: 0 auto;
+      padding: 18px 24px 36px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 22px;
+    }
+
+    /* Top VIP Player */
+    .player-box {
+      position: relative;
+      width: 100%;
+      max-width: 960px;
+      aspect-ratio: 16 / 9;
+      background: #000;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.75);
+    }
+    .player-box iframe {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: none;
+      background: #000;
+      transform-origin: center top;
+      transform: translate(0px, -96px) scale(1.16);
+    }
+    .player-box iframe.show { display: block; }
+    .wait-overlay {
+      position: absolute;
+      inset: 0;
+      background: #000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      font-weight: 500;
+      letter-spacing: 0.6px;
+      color: #f3f4f6;
+      z-index: 5;
+    }
+    .wait-overlay.hide { display: none; }
+
+    /* Divider Line */
+    .vip-divider {
+      width: 100%;
+      max-width: 960px;
+      height: 1px;
+      background: rgba(255, 255, 255, 0.07);
+    }
+
+    /* Bottom VIP Logo Grid */
+    .vip-grid {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(9, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .vip-card {
+      background: #1a1c20;
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: 6px;
+      padding: 10px 8px 8px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+    }
+    .vip-card:hover {
+      background: #22252b;
+      border-color: rgba(255, 255, 255, 0.2);
+      transform: translateY(-2px);
+    }
+    .vip-card.active {
+      border-color: #e50914;
+      background: #23191d;
+    }
+    .vip-logo {
+      width: 100%;
+      height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .vip-logo img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+    .vip-logo-badge {
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #ff5f1f, #d91b5c, #5b21b6);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+    }
+    .vip-name {
+      font-size: 11px;
+      font-weight: 500;
+      color: #d1d5db;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+
+    @media (max-width: 1100px) {
+      .vip-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    }
+    @media (max-width: 640px) {
+      .page { padding: 12px; gap: 16px; }
+      .vip-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+      .player-box iframe { transform: translate(0px, -54px) scale(1.16); }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <div class="player-box">
+      <div class="wait-overlay" id="waitOverlay">⏱ Please Wait ..</div>
+      <iframe
+        id="dtvFrame"
+        src="about:blank"
+        title="Zee TV - DTV World"
+        scrolling="no"
+        allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
+        allowfullscreen="true"
+        frameborder="0"
+      ></iframe>
+    </div>
+
+    <div class="vip-divider"></div>
+
+    <div class="vip-grid" id="vipGrid"></div>
+  </div>
+
+  <script>
+    const STREAM_LIVE_AVAILABLE = false; // Stream chalne lage to true kar dein
+    const CHANNELS = [
+      {
+        name: "Zee TV",
+        badge: "ZEE TV",
+        logoUrl: "",
+        url: "https://dtvworld.in/live-tv/channel/zee-tv/300396"
+      }
+    ];
+
+    const gridEl = document.getElementById("vipGrid");
+    const frameEl = document.getElementById("dtvFrame");
+    const waitEl = document.getElementById("waitOverlay");
+
+    function playCh(idx, cardEl) {
+      const ch = CHANNELS[idx];
+      if (!ch) return;
+      document.querySelectorAll(".vip-card").forEach((c) => c.classList.remove("active"));
+      if (cardEl) cardEl.classList.add("active");
+
+      if (!STREAM_LIVE_AVAILABLE) {
+        frameEl.classList.remove("show");
+        frameEl.src = "about:blank";
+        waitEl.classList.remove("hide");
+        return;
+      }
+      waitEl.classList.add("hide");
+      frameEl.classList.add("show");
+      frameEl.src = ch.url;
+    }
+
+    CHANNELS.forEach((ch, idx) => {
+      const card = document.createElement("div");
+      card.className = "vip-card";
+      const logoHtml = ch.logoUrl
+        ? `<img src="${ch.logoUrl}" alt="${ch.name}" />`
+        : `<span class="vip-logo-badge">${ch.badge || ch.name}</span>`;
+
+      card.innerHTML = `
+        <div class="vip-logo">${logoHtml}</div>
+        <div class="vip-name">${ch.name}</div>
+      `;
+      card.onclick = () => playCh(idx, card);
+      gridEl.appendChild(card);
+    });
+
+    document.addEventListener("contextmenu", (e) => e.preventDefault());
+  </script>
+</body>
+</html>
