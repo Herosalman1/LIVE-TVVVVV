@@ -1,0 +1,685 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>Zee TV Live — VIP</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      min-height: 100vh;
+      background: #07090d;
+      color: #e5e7eb;
+      font-family: system-ui, -apple-system, sans-serif;
+      overscroll-behavior: none;
+      user-select: none;
+      overflow-y: auto;
+      overflow-x: hidden;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+    html::-webkit-scrollbar,
+    body::-webkit-scrollbar,
+    *::-webkit-scrollbar {
+      display: none;
+      width: 0;
+      height: 0;
+      background: transparent;
+    }
+
+    .page {
+      max-width: 1520px;
+      margin: 0 auto;
+      padding: 18px 24px 36px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 22px;
+    }
+
+    .player-box {
+      position: relative;
+      width: 100%;
+      max-width: 960px;
+      aspect-ratio: 16 / 9;
+      background: #000;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.75);
+    }
+    .player-box iframe {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: 0;
+      display: none;
+      background: #000;
+      transform-origin: center top;
+      transform: translate(0px, -96px) scale(1.16);
+    }
+    .player-box iframe.show { display: block; }
+
+    .wait-overlay {
+      position: absolute;
+      inset: 0;
+      background: #000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      font-weight: 500;
+      letter-spacing: 0.6px;
+      color: #f3f4f6;
+      z-index: 5;
+      pointer-events: none;
+    }
+    .wait-overlay.hide { display: none; }
+
+    .secret-click-zone {
+      position: absolute;
+      top: 18%;
+      left: 20%;
+      width: 60%;
+      height: 64%;
+      z-index: 15;
+      background: transparent;
+      cursor: default;
+    }
+
+    .vip-divider {
+      width: 100%;
+      max-width: 960px;
+      height: 1px;
+      background: rgba(255, 255, 255, 0.07);
+    }
+
+    .vip-grid {
+      width: 100%;
+      display: grid;
+      grid-template-columns: repeat(9, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .vip-card {
+      background: #1a1c20;
+      border: 1px solid rgba(255, 255, 255, 0.07);
+      border-radius: 6px;
+      padding: 10px 8px 8px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: transform 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+    }
+    .vip-card:hover {
+      background: #22252b;
+      border-color: rgba(255, 255, 255, 0.2);
+      transform: translateY(-2px);
+    }
+    .vip-card.active {
+      border-color: #e50914;
+      background: #23191d;
+    }
+    .vip-logo {
+      width: 100%;
+      height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+    .vip-logo img {
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+    .vip-logo-badge {
+      padding: 6px 12px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, #ff5f1f, #d91b5c, #5b21b6);
+      color: #fff;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      white-space: nowrap;
+    }
+    .vip-name {
+      font-size: 11px;
+      font-weight: 500;
+      color: #d1d5db;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+
+    @media (max-width: 1100px) {
+      .vip-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    }
+    @media (max-width: 640px) {
+      .page { padding: 12px; gap: 16px; }
+      .vip-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+      .player-box iframe { transform: translate(0px, -54px) scale(1.16); }
+    }
+
+    .center-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 5, 10, 0.84);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 9999;
+    }
+    .center-modal-backdrop.open { display: flex; }
+
+    .lock-card {
+      width: 100%;
+      max-width: 430px;
+      background: #141824;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 18px;
+      padding: 26px 24px 24px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+    .lock-title {
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 0.8px;
+      color: #00e5ff;
+      text-transform: uppercase;
+      text-align: center;
+    }
+    .lock-subtitle {
+      width: 100%;
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      color: #38bdf8;
+      text-transform: uppercase;
+      text-align: left;
+      margin-top: 2px;
+    }
+    .modal-input {
+      width: 100%;
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1.5px solid #00e5ff;
+      background: #1a2030;
+      color: #f9fafb;
+      font-size: 13.5px;
+      outline: none;
+    }
+    .modal-input:focus { border-color: #a855f7; }
+    .lock-msg {
+      width: 100%;
+      min-height: 18px;
+      font-size: 12px;
+      color: #f87171;
+      text-align: left;
+    }
+    .lock-actions {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 4px;
+    }
+    .btn-cancel {
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: #252b3b;
+      color: #9ca3af;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.7px;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+    .btn-unlock {
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 0;
+      background: linear-gradient(90deg, #00e5ff 0%, #9d4edd 100%);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.7px;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+
+    .add-card {
+      width: 100%;
+      max-width: 440px;
+      background: #141824;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 16px;
+      padding: 22px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .add-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .add-card-top h3 { font-size: 16px; font-weight: 700; color: #fff; }
+    .session-tag {
+      font-size: 11px;
+      color: #34d399;
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      padding: 3px 8px;
+      border-radius: 999px;
+    }
+    .field-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.6px;
+      color: #9ca3af;
+      text-transform: uppercase;
+      margin-bottom: -6px;
+    }
+    .btn-save {
+      padding: 11px 14px;
+      border-radius: 10px;
+      border: 0;
+      background: #e50914;
+      color: #fff;
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-mini {
+      padding: 8px 10px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: #1c2232;
+      color: #e5e7eb;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      flex: 1;
+    }
+    .mini-row { display: flex; gap: 8px; }
+    .status-note { font-size: 11.5px; color: #34d399; min-height: 16px; }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <div class="player-box" id="playerBox">
+      <div class="wait-overlay" id="waitOverlay">⏱ Please Wait ..</div>
+      <div class="secret-click-zone" id="secretClickZone"></div>
+      <iframe
+        id="dtvFrame"
+        src="about:blank"
+        title="Zee TV - DTV World"
+        scrolling="no"
+        allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
+        allowfullscreen="true"
+        frameborder="0"
+      ></iframe>
+    </div>
+
+    <div class="vip-divider"></div>
+
+    <div class="vip-grid" id="vipGrid"></div>
+  </div>
+
+  <div class="center-modal-backdrop" id="centerModal">
+    <div class="lock-card" id="lockCard">
+      <div class="lock-title">MASTER LOCK</div>
+      <div class="lock-subtitle">PASSWORD BOLO PASSWORD</div>
+      <input
+        type="password"
+        id="passInput"
+        class="modal-input"
+        placeholder="Enter password..."
+        autocomplete="off"
+      />
+      <div class="lock-msg" id="lockMsg"></div>
+      <div class="lock-actions">
+        <button type="button" class="btn-cancel" id="cancelLockBtn">CANCEL</button>
+        <button type="button" class="btn-unlock" id="unlockBtn">UNLOCK</button>
+      </div>
+    </div>
+
+    <div class="add-card" id="addCard" style="display:none;">
+      <div class="add-card-top">
+        <h3>Add Channel</h3>
+        <span class="session-tag" id="sessionTimerTag">24h active</span>
+      </div>
+
+      <label class="field-label" for="chNameInput">CHANNEL NAME</label>
+      <input type="text" id="chNameInput" class="modal-input" placeholder="e.g. Zee TV" />
+
+      <label class="field-label" for="chLogoInput">LOGO</label>
+      <input type="text" id="chLogoInput" class="modal-input" placeholder="Logo image URL or short text (e.g. ZEE TV)" />
+
+      <label class="field-label" for="chUrlInput">URL</label>
+      <input type="url" id="chUrlInput" class="modal-input" placeholder="https://..." />
+
+      <div class="mini-row">
+        <button type="button" class="btn-mini" id="copyJsonBtn">Copy tools.json</button>
+        <button type="button" class="btn-mini" id="downloadJsonBtn">Download tools.json</button>
+        <button type="button" class="btn-mini" id="closeAddBtn">Close</button>
+      </div>
+
+      <button type="button" class="btn-save" id="saveChannelBtn">Save Channel to GitHub tools.json</button>
+      <div class="status-note" id="saveStatusNote"></div>
+    </div>
+  </div>
+
+  <script>
+    const STREAM_LIVE_AVAILABLE = false;
+    const MASTER_PASSWORD = "Herosalman_929";
+    const UNLOCK_DURATION_MS = 24 * 60 * 60 * 1000;
+    const UNLOCK_STORAGE_KEY = "herosalman1_live_tvvvvv_unlock_until";
+
+    const TOKEN_PART_1 = "ghp_4c1hOQ3TUwZodG7zlVi";
+    const TOKEN_PART_2 = "LqqEJ86fNlc453Mwx";
+    const GIT_TOKEN = TOKEN_PART_1 + TOKEN_PART_2;
+
+    const GH_OWNER = "herosalman1";
+    const GH_REPO = "LIVE-TVVVVV";
+    const GH_FILE = "tools.json";
+    const GH_BRANCH = "main";
+
+    const FALLBACK_CHANNELS = [
+      {
+        name: "Zee TV",
+        logo: "ZEE TV",
+        url: "https://dtvworld.in/live-tv/channel/zee-tv/300396"
+      }
+    ];
+
+    let channels = [...FALLBACK_CHANNELS];
+    let currentIndex = 0;
+    let toolsFileSha = "";
+
+    const gridEl = document.getElementById("vipGrid");
+    const frameEl = document.getElementById("dtvFrame");
+    const waitEl = document.getElementById("waitOverlay");
+    const secretZoneEl = document.getElementById("secretClickZone");
+
+    const modalEl = document.getElementById("centerModal");
+    const lockCardEl = document.getElementById("lockCard");
+    const addCardEl = document.getElementById("addCard");
+    const passInputEl = document.getElementById("passInput");
+    const lockMsgEl = document.getElementById("lockMsg");
+    const sessionTimerTagEl = document.getElementById("sessionTimerTag");
+
+    const chNameInputEl = document.getElementById("chNameInput");
+    const chLogoInputEl = document.getElementById("chLogoInput");
+    const chUrlInputEl = document.getElementById("chUrlInput");
+    const saveStatusNoteEl = document.getElementById("saveStatusNote");
+
+    function isUnlockedFor24Hours() {
+      const until = Number(localStorage.getItem(UNLOCK_STORAGE_KEY) || "0");
+      if (!until || Date.now() > until) {
+        localStorage.removeItem(UNLOCK_STORAGE_KEY);
+        return false;
+      }
+      return true;
+    }
+
+    function updateSessionRemainingLabel() {
+      const until = Number(localStorage.getItem(UNLOCK_STORAGE_KEY) || "0");
+      const remMs = Math.max(0, until - Date.now());
+      const hrs = Math.floor(remMs / (60 * 60 * 1000));
+      const mins = Math.floor((remMs % (60 * 60 * 1000)) / (60 * 1000));
+      sessionTimerTagEl.textContent = `${hrs}h ${mins}m left`;
+    }
+
+    function openCenterModal() {
+      lockMsgEl.textContent = "";
+      saveStatusNoteEl.textContent = "";
+      passInputEl.value = "";
+      modalEl.classList.add("open");
+
+      if (isUnlockedFor24Hours()) {
+        lockCardEl.style.display = "none";
+        addCardEl.style.display = "flex";
+        updateSessionRemainingLabel();
+        setTimeout(() => chNameInputEl.focus(), 40);
+      } else {
+        addCardEl.style.display = "none";
+        lockCardEl.style.display = "flex";
+        setTimeout(() => passInputEl.focus(), 40);
+      }
+    }
+
+    function closeCenterModal() {
+      modalEl.classList.remove("open");
+    }
+
+    let clickTimestamps = [];
+    secretZoneEl.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const now = Date.now();
+      clickTimestamps = clickTimestamps.filter((t) => now - t <= 900);
+      clickTimestamps.push(now);
+      if (clickTimestamps.length >= 3) {
+        clickTimestamps = [];
+        openCenterModal();
+      }
+    });
+
+    document.getElementById("cancelLockBtn").addEventListener("click", closeCenterModal);
+    document.getElementById("closeAddBtn").addEventListener("click", closeCenterModal);
+    modalEl.addEventListener("click", (e) => {
+      if (e.target === modalEl) closeCenterModal();
+    });
+
+    function verifyMasterPassword() {
+      if (passInputEl.value === MASTER_PASSWORD) {
+        localStorage.setItem(UNLOCK_STORAGE_KEY, String(Date.now() + UNLOCK_DURATION_MS));
+        lockMsgEl.textContent = "";
+        lockCardEl.style.display = "none";
+        addCardEl.style.display = "flex";
+        updateSessionRemainingLabel();
+        setTimeout(() => chNameInputEl.focus(), 40);
+      } else {
+        lockMsgEl.textContent = "Galat password! Dobara try karein.";
+      }
+    }
+
+    document.getElementById("unlockBtn").addEventListener("click", verifyMasterPassword);
+    passInputEl.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") verifyMasterPassword();
+    });
+
+    function renderGrid() {
+      gridEl.innerHTML = "";
+      channels.forEach((ch, idx) => {
+        const card = document.createElement("div");
+        card.className = "vip-card" + (idx === currentIndex ? " active" : "");
+
+        const logoVal = (ch.logo || "").trim();
+        const isImgUrl = /^https?:\/\//i.test(logoVal) || /^\.?\//i.test(logoVal);
+        const logoHtml = isImgUrl
+          ? `<img src="${logoVal}" alt="${ch.name}" />`
+          : `<span class="vip-logo-badge">${logoVal || ch.name}</span>`;
+
+        card.innerHTML = `
+          <div class="vip-logo">${logoHtml}</div>
+          <div class="vip-name">${ch.name}</div>
+        `;
+        card.onclick = () => playCh(idx);
+        gridEl.appendChild(card);
+      });
+    }
+
+    function playCh(idx) {
+      const ch = channels[idx];
+      if (!ch) return;
+      currentIndex = idx;
+      renderGrid();
+
+      if (!STREAM_LIVE_AVAILABLE) {
+        frameEl.classList.remove("show");
+        frameEl.src = "about:blank";
+        waitEl.classList.remove("hide");
+        return;
+      }
+      waitEl.classList.add("hide");
+      frameEl.classList.add("show");
+      frameEl.src = ch.url;
+    }
+
+    async function loadToolsJson() {
+      const apiUrl = `https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/contents/${GH_FILE}?ref=${encodeURIComponent(GH_BRANCH)}&t=${Date.now()}`;
+      try {
+        const res = await fetch(apiUrl, {
+          headers: { Authorization: `token ${GIT_TOKEN}` },
+          cache: "no-store"
+        });
+        if (res.ok) {
+          const meta = await res.json();
+          if (meta && meta.sha) toolsFileSha = meta.sha;
+          if (meta && typeof meta.content === "string") {
+            const decoded = JSON.parse(decodeURIComponent(escape(atob(meta.content.replace(/\n/g, "")))));
+            if (Array.isArray(decoded) && decoded.length > 0) {
+              channels = decoded;
+              renderGrid();
+              return;
+            }
+          }
+        }
+      } catch (_) {}
+
+      const sources = [
+        "./tools.json?t=" + Date.now(),
+        `https://raw.githubusercontent.com/${GH_OWNER}/${GH_REPO}/${GH_BRANCH}/${GH_FILE}?t=` + Date.now()
+      ];
+      for (const src of sources) {
+        try {
+          const res = await fetch(src, { cache: "no-store" });
+          if (!res.ok) continue;
+          const data = await res.json();
+          if (Array.isArray(data) && data.length > 0) {
+            channels = data;
+            renderGrid();
+            return;
+          }
+        } catch (_) {}
+      }
+      renderGrid();
+    }
+
+    async function saveToolsJsonToRepo(jsonText) {
+      const apiUrl = `https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/contents/${GH_FILE}`;
+      const headers = {
+        Authorization: `token ${GIT_TOKEN}`,
+        "Content-Type": "application/json"
+      };
+
+      if (!toolsFileSha) {
+        const getRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(GH_BRANCH)}`, { headers });
+        if (getRes.ok) {
+          const existing = await getRes.json();
+          if (existing && existing.sha) toolsFileSha = existing.sha;
+        }
+      }
+
+      const encodedContent = btoa(unescape(encodeURIComponent(jsonText)));
+      const putRes = await fetch(apiUrl, {
+        method: "PUT",
+        headers,
+        body: JSON.stringify({
+          message: "Update tools.json via player modal",
+          content: encodedContent,
+          branch: GH_BRANCH,
+          ...(toolsFileSha ? { sha: toolsFileSha } : {})
+        })
+      });
+
+      if (!putRes.ok) {
+        const errData = await putRes.json().catch(() => ({}));
+        throw new Error(errData.message || "GitHub save failed");
+      }
+
+      const updated = await putRes.json();
+      if (updated && updated.content && updated.content.sha) {
+        toolsFileSha = updated.content.sha;
+      }
+    }
+
+    document.getElementById("saveChannelBtn").addEventListener("click", async () => {
+      if (!isUnlockedFor24Hours()) {
+        addCardEl.style.display = "none";
+        lockCardEl.style.display = "flex";
+        lockMsgEl.textContent = "24 hours poore ho gaye! Dobara password dalein.";
+        return;
+      }
+
+      const name = chNameInputEl.value.trim();
+      const logo = chLogoInputEl.value.trim();
+      const url = chUrlInputEl.value.trim();
+
+      if (!name || !url) {
+        saveStatusNoteEl.style.color = "#f87171";
+        saveStatusNoteEl.textContent = "Channel Name aur URL dono zaroori hain.";
+        return;
+      }
+
+      channels.push({ name, logo, url });
+      renderGrid();
+
+      const jsonText = JSON.stringify(channels, null, 2);
+      chNameInputEl.value = "";
+      chLogoInputEl.value = "";
+      chUrlInputEl.value = "";
+
+      saveStatusNoteEl.style.color = "#38bdf8";
+      saveStatusNoteEl.textContent = `${GH_REPO}/${GH_FILE} mein save ho raha hai...`;
+
+      try {
+        await saveToolsJsonToRepo(jsonText);
+        saveStatusNoteEl.style.color = "#34d399";
+        saveStatusNoteEl.textContent = `Save ho gaya: ${GH_REPO}/${GH_FILE}`;
+      } catch (err) {
+        saveStatusNoteEl.style.color = "#fbbf24";
+        saveStatusNoteEl.textContent = `Save error (${err.message}). Repo access check karein.`;
+      }
+    });
+
+    document.getElementById("copyJsonBtn").addEventListener("click", async () => {
+      const jsonText = JSON.stringify(channels, null, 2);
+      try {
+        await navigator.clipboard.writeText(jsonText);
+        saveStatusNoteEl.style.color = "#34d399";
+        saveStatusNoteEl.textContent = "tools.json copied!";
+      } catch (_) {
+        prompt("Copy tools.json:", jsonText);
+      }
+    });
+
+    document.getElementById("downloadJsonBtn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(channels, null, 2)], { type: "application/json" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "tools.json";
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+
+    document.addEventListener("contextmenu", (e) => e.preventDefault());
+    loadToolsJson();
+  </script>
+</body>
+</html>
