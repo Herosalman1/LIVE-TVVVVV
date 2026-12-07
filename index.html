@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=5, user-scalable=yes" />
+  <meta id="viewportMeta" name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
   <title>Live Tv Streaming..</title>
   <link rel="icon" type="image/png" href="https://crystalpng.com/wp-content/uploads/2025/10/Jio-TV-Logo-1024x1024.png" />
   <link rel="shortcut icon" type="image/png" href="https://crystalpng.com/wp-content/uploads/2025/10/Jio-TV-Logo-1024x1024.png" />
@@ -33,7 +33,7 @@
       -webkit-user-select: none;
       -webkit-touch-callout: none;
       overflow: hidden;
-      touch-action: pan-x pan-y pinch-zoom;
+      touch-action: none;
     }
 
     .page {
@@ -67,7 +67,21 @@
       border-radius: 16px;
       overflow: hidden;
       border: 1px solid rgba(255, 255, 255, 0.1);
-      touch-action: pan-x pan-y pinch-zoom;
+      touch-action: none;
+    }
+
+    /* Enable 2-finger pinch-zoom ONLY when screen is in Fullscreen */
+    html.is-fullscreen,
+    html.is-fullscreen body,
+    .player-box:fullscreen,
+    .player-box:-webkit-full-screen,
+    .player-box:fullscreen .player-stage,
+    .player-box:-webkit-full-screen .player-stage,
+    .player-box:fullscreen .hls-video,
+    .player-box:-webkit-full-screen .hls-video,
+    .player-box:fullscreen .secret-click-zone,
+    .player-box:-webkit-full-screen .secret-click-zone {
+      touch-action: pan-x pan-y pinch-zoom !important;
     }
 
     /* Fixed 1280x720 virtual stage so browser zoom never changes player framing */
@@ -146,7 +160,7 @@
       z-index: 15;
       background: transparent;
       cursor: default;
-      touch-action: pan-x pan-y pinch-zoom;
+      touch-action: none;
     }
 
     .vip-divider {
@@ -164,7 +178,7 @@
       overflow-y: auto;
       overflow-x: hidden;
       -webkit-overflow-scrolling: touch;
-      touch-action: pan-x pan-y pinch-zoom;
+      touch-action: pan-y;
       padding: 6px 4px 18px;
     }
 
@@ -616,6 +630,7 @@
 
     const playerBoxEl = document.getElementById("playerBox");
     const playerStageEl = document.getElementById("playerStage");
+    const viewportMetaEl = document.getElementById("viewportMeta");
     const gridEl = document.getElementById("vipGrid");
     const bottomScrollEl = document.getElementById("bottomScrollArea");
     const frameEl = document.getElementById("dtvFrame");
@@ -786,7 +801,8 @@
     syncPlayerStageScale();
 
     function lockPageViewport() {
-      if (window.visualViewport && window.visualViewport.scale > 1.01) return;
+      const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+      if (isFs && window.visualViewport && window.visualViewport.scale > 1.01) return;
       window.scrollTo(0, 0);
     }
 
@@ -816,12 +832,27 @@
       } catch (_) {}
     }
 
-    document.addEventListener("fullscreenchange", function () {
-      syncPlayerStageScale();
-      if (document.fullscreenElement) {
-        tryLockLandscape();
+    function handleFullscreenStateChange() {
+      const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+      document.documentElement.classList.toggle("is-fullscreen", isFs);
+      if (viewportMetaEl) {
+        viewportMetaEl.setAttribute(
+          "content",
+          isFs
+            ? "width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=5, user-scalable=yes"
+            : "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"
+        );
       }
-    });
+      syncPlayerStageScale();
+      if (isFs) {
+        tryLockLandscape();
+      } else {
+        window.scrollTo(0, 0);
+      }
+    }
+
+    document.addEventListener("fullscreenchange", handleFullscreenStateChange);
+    document.addEventListener("webkitfullscreenchange", handleFullscreenStateChange);
 
     function toTitleCase(str) {
       return String(str || "")
