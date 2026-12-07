@@ -67,14 +67,32 @@
       border: 1px solid rgba(255, 255, 255, 0.1);
     }
 
-    /* Fullscreen edge-to-edge including mobile front camera / notch area */
-    .player-box:fullscreen,
-    .player-box:-webkit-full-screen {
-      position: fixed !important;
-      inset: 0 !important;
+    /* Fullscreen: bleed across camera cutout / notch on all 4 sides */
+    html:fullscreen,
+    html:-webkit-full-screen,
+    body:fullscreen,
+    body:-webkit-full-screen {
       width: 100vw !important;
       height: 100vh !important;
       height: 100dvh !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      background: #000 !important;
+      overflow: hidden !important;
+    }
+
+    html:fullscreen .player-box,
+    html:-webkit-full-screen .player-box,
+    .player-box:fullscreen,
+    .player-box:-webkit-full-screen,
+    .player-box.is-fs {
+      position: fixed !important;
+      top: calc(-1 * env(safe-area-inset-top, 0px)) !important;
+      left: calc(-1 * env(safe-area-inset-left, 0px)) !important;
+      width: calc(100vw + env(safe-area-inset-left, 0px) + env(safe-area-inset-right, 0px)) !important;
+      height: calc(100dvh + env(safe-area-inset-top, 0px) + env(safe-area-inset-bottom, 0px)) !important;
+      min-width: 100vw !important;
+      min-height: 100vh !important;
       max-width: none !important;
       max-height: none !important;
       aspect-ratio: auto !important;
@@ -86,21 +104,30 @@
       background: #000 !important;
     }
 
+    html:fullscreen .player-box .player-stage,
+    html:-webkit-full-screen .player-box .player-stage,
     .player-box:fullscreen .player-stage,
-    .player-box:-webkit-full-screen .player-stage {
+    .player-box:-webkit-full-screen .player-stage,
+    .player-box.is-fs .player-stage {
+      position: absolute !important;
+      inset: 0 !important;
       width: 100% !important;
       height: 100% !important;
       transform: none !important;
     }
 
+    html:fullscreen .player-box .player-stage iframe,
+    html:-webkit-full-screen .player-box .player-stage iframe,
     .player-box:fullscreen .player-stage iframe,
-    .player-box:-webkit-full-screen .player-stage iframe {
+    .player-box:-webkit-full-screen .player-stage iframe,
+    .player-box.is-fs .player-stage iframe {
       position: fixed !important;
-      top: 0 !important;
-      left: 0 !important;
-      width: 100vw !important;
-      height: 100vh !important;
-      height: 100dvh !important;
+      top: calc(-1 * env(safe-area-inset-top, 0px)) !important;
+      left: calc(-1 * env(safe-area-inset-left, 0px)) !important;
+      width: calc(100vw + env(safe-area-inset-left, 0px) + env(safe-area-inset-right, 0px)) !important;
+      height: calc(100dvh + env(safe-area-inset-top, 0px) + env(safe-area-inset-bottom, 0px)) !important;
+      min-width: 100vw !important;
+      min-height: 100vh !important;
       max-width: none !important;
       max-height: none !important;
       transform: none !important;
@@ -645,7 +672,7 @@
 
     function isPlayerFullscreen() {
       const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
-      return fsEl === playerBoxEl;
+      return Boolean(fsEl);
     }
 
     function switchPopupCategory(mode) {
@@ -716,9 +743,11 @@
 
     function syncPlayerStageScale() {
       if (isPlayerFullscreen()) {
+        playerBoxEl.classList.add("is-fs");
         playerStageEl.style.transform = "none";
         return;
       }
+      playerBoxEl.classList.remove("is-fs");
       const boxW = playerBoxEl.clientWidth;
       if (!boxW) return;
       const scale = (boxW / 1280) + 0.002;
@@ -760,6 +789,46 @@
         }
       } catch (_) {}
     }
+
+    // Double-tap / double-click on player opens full-bleed fullscreen covering camera cutout
+    let lastTapTime = 0;
+    secretZoneEl.addEventListener("dblclick", async (e) => {
+      e.stopPropagation();
+      try {
+        if (!isPlayerFullscreen()) {
+          const target = document.documentElement;
+          if (target.requestFullscreen) {
+            await target.requestFullscreen({ navigationUI: "hide" });
+          } else if (target.webkitRequestFullscreen) {
+            await target.webkitRequestFullscreen();
+          }
+          await tryLockLandscape();
+        } else if (document.exitFullscreen) {
+          await document.exitFullscreen();
+        }
+      } catch (_) {}
+    });
+
+    secretZoneEl.addEventListener("touchend", async (e) => {
+      const now = Date.now();
+      if (now - lastTapTime < 300) {
+        e.preventDefault();
+        try {
+          if (!isPlayerFullscreen()) {
+            const target = document.documentElement;
+            if (target.requestFullscreen) {
+              await target.requestFullscreen({ navigationUI: "hide" });
+            } else if (target.webkitRequestFullscreen) {
+              await target.webkitRequestFullscreen();
+            }
+            await tryLockLandscape();
+          } else if (document.exitFullscreen) {
+            await document.exitFullscreen();
+          }
+        } catch (_) {}
+      }
+      lastTapTime = now;
+    }, { passive: false });
 
     function handleFullscreenChange() {
       syncPlayerStageScale();
