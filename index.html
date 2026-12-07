@@ -100,6 +100,12 @@
     }
     .player-stage iframe.show { display: block; }
 
+    /* Non-DTV / Other / IPPV URLs play un-cropped & un-zoomed like standard index player */
+    .player-box.is-other-stream .player-stage iframe {
+      transform-origin: center center;
+      transform: translate(0px, 0px) scale(1);
+    }
+
     .wait-overlay {
       position: absolute;
       inset: 0;
@@ -125,6 +131,55 @@
       background: transparent;
       cursor: default;
       touch-action: none;
+    }
+
+    /* Solid Full-Black Bottom Bar with Volume & Fullscreen only; hidden in Fullscreen */
+    .player-bottom-bar {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 25;
+      background: #000000;
+      padding: 10px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 18px;
+      opacity: 0;
+      transform: translateY(6px);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      pointer-events: none;
+    }
+    .player-box:hover .player-bottom-bar,
+    .player-box.bar-visible .player-bottom-bar {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+    .player-box:fullscreen .player-bottom-bar,
+    .player-box:-webkit-full-screen .player-bottom-bar,
+    .player-box.is-fs .player-bottom-bar {
+      display: none !important;
+      opacity: 0 !important;
+      pointer-events: none !important;
+    }
+
+    .bar-icon-btn {
+      background: transparent;
+      border: 0;
+      color: #ffffff;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2px;
+      opacity: 0.92;
+      transition: opacity 0.15s ease, transform 0.15s ease;
+    }
+    .bar-icon-btn:hover {
+      opacity: 1;
+      transform: scale(1.06);
     }
 
     .vip-divider {
@@ -215,6 +270,7 @@
       .page { padding: 12px; gap: 14px; }
       .player-box { border-radius: 14px; }
       .vip-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+      .player-bottom-bar { padding: 8px 12px; }
     }
 
     .center-modal-backdrop {
@@ -480,7 +536,7 @@
           <iframe
             id="dtvFrame"
             src="about:blank"
-            title="Zee TV - DTV World"
+            title="Live TV Player"
             scrolling="no"
             allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
             allowfullscreen="true"
@@ -488,6 +544,22 @@
             webkitallowfullscreen="true"
             mozallowfullscreen="true"
           ></iframe>
+        </div>
+
+        <div class="player-bottom-bar" id="playerBottomBar">
+          <button type="button" class="bar-icon-btn" id="volumeBtn" title="Volume / Mute" aria-label="Volume / Mute">
+            <svg id="volumeIcon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M3 10v4h4l5 5V5L7 10H3zm13.5 2c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z" />
+            </svg>
+          </button>
+          <button type="button" class="bar-icon-btn" id="barFsBtn" title="Fullscreen" aria-label="Fullscreen">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M8 3H5a2 2 0 0 0-2 2v3" />
+              <path d="M16 3h3a2 2 0 0 1 2 2v3" />
+              <path d="M8 21H5a2 2 0 0 1-2-2v-3" />
+              <path d="M16 21h3a2 2 0 0 0 2-2v-3" />
+            </svg>
+          </button>
         </div>
       </div>
 
@@ -582,6 +654,8 @@
     let currentIndex = -1;
     let toolsFileSha = "";
     let waitHideTimer = null;
+    let barHideTimer = null;
+    let isMuted = false;
 
     const playerBoxEl = document.getElementById("playerBox");
     const playerStageEl = document.getElementById("playerStage");
@@ -590,6 +664,10 @@
     const frameEl = document.getElementById("dtvFrame");
     const waitEl = document.getElementById("waitOverlay");
     const secretZoneEl = document.getElementById("secretClickZone");
+
+    const volumeBtnEl = document.getElementById("volumeBtn");
+    const volumeIconEl = document.getElementById("volumeIcon");
+    const barFsBtnEl = document.getElementById("barFsBtn");
 
     const modalEl = document.getElementById("centerModal");
     const lockCardEl = document.getElementById("lockCard");
@@ -609,6 +687,90 @@
     const chLogoInputEl = document.getElementById("chLogoInput");
     const chUrlInputEl = document.getElementById("chUrlInput");
     const saveStatusNoteEl = document.getElementById("saveStatusNote");
+
+    function showBottomBarTemporarily() {
+      if (document.fullscreenElement || document.webkitFullscreenElement || playerBoxEl.classList.contains("is-fs")) {
+        playerBoxEl.classList.remove("bar-visible");
+        return;
+      }
+      playerBoxEl.classList.add("bar-visible");
+      clearTimeout(barHideTimer);
+      barHideTimer = setTimeout(() => {
+        playerBoxEl.classList.remove("bar-visible");
+      }, 2400);
+    }
+
+    playerBoxEl.addEventListener("pointermove", showBottomBarTemporarily);
+    playerBoxEl.addEventListener("pointerdown", showBottomBarTemporarily);
+
+    volumeBtnEl.addEventListener("click", (e) => {
+      e.stopPropagation();
+      isMuted = !isMuted;
+      volumeIconEl.innerHTML = isMuted
+        ? '<path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/>'
+        : '<path d="M3 10v4h4l5 5V5L7 10H3zm13.5 2c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/>';
+      try {
+        if (frameEl.contentWindow) {
+          frameEl.contentWindow.postMessage({ type: "setMuted", muted: isMuted }, "*");
+        }
+      } catch (_) {}
+      showBottomBarTemporarily();
+    });
+
+    barFsBtnEl.addEventListener("click", async (e) => {
+      e.stopPropagation();
+      playerBoxEl.classList.remove("bar-visible");
+      clearTimeout(barHideTimer);
+      try {
+        if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+          playerBoxEl.classList.add("is-fs");
+          if (playerBoxEl.requestFullscreen) {
+            await playerBoxEl.requestFullscreen({ navigationUI: "hide" });
+          } else if (playerBoxEl.webkitRequestFullscreen) {
+            await playerBoxEl.webkitRequestFullscreen();
+          }
+          if (screen.orientation && typeof screen.orientation.lock === "function") {
+            await screen.orientation.lock("landscape").catch(() => {});
+          }
+        } else {
+          playerBoxEl.classList.remove("is-fs");
+          if (document.exitFullscreen) {
+            await document.exitFullscreen();
+          } else if (document.webkitExitFullscreen) {
+            await document.webkitExitFullscreen();
+          }
+        }
+      } catch (_) {}
+    });
+
+    document.addEventListener("fullscreenchange", () => {
+      if (document.fullscreenElement || document.webkitFullscreenElement) {
+        playerBoxEl.classList.add("is-fs");
+        playerBoxEl.classList.remove("bar-visible");
+      } else {
+        playerBoxEl.classList.remove("is-fs");
+      }
+      syncPlayerStageScale();
+    });
+
+    document.addEventListener("webkitfullscreenchange", () => {
+      if (document.fullscreenElement || document.webkitFullscreenElement) {
+        playerBoxEl.classList.add("is-fs");
+        playerBoxEl.classList.remove("bar-visible");
+      } else {
+        playerBoxEl.classList.remove("is-fs");
+      }
+      syncPlayerStageScale();
+    });
+
+    function isDtvWorldUrl(urlStr) {
+      return /dtvworld\.in/i.test(String(urlStr || ""));
+    }
+
+    function applyStreamPlayerMode(urlStr) {
+      const isOther = Boolean(urlStr) && !isDtvWorldUrl(urlStr);
+      playerBoxEl.classList.toggle("is-other-stream", isOther);
+    }
 
     function switchPopupCategory(mode) {
       const isList = mode === "list";
@@ -780,10 +942,10 @@
       modalEl.classList.remove("open");
     }
 
-    // 3 clicks on Please Wait / player screen opens Add/List modal (no zoom)
     let clickTimestamps = [];
     secretZoneEl.addEventListener("click", (e) => {
       e.stopPropagation();
+      showBottomBarTemporarily();
       const now = Date.now();
       clickTimestamps = clickTimestamps.filter((t) => now - t <= 900);
       clickTimestamps.push(now);
@@ -847,7 +1009,9 @@
       currentIndex = idx;
       renderGrid();
       playerBoxEl.dataset.sourceUrl = ch.url;
+      applyStreamPlayerMode(ch.url);
       syncPlayerStageScale();
+      showBottomBarTemporarily();
 
       clearTimeout(waitHideTimer);
       waitEl.classList.remove("hide");
