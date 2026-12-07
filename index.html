@@ -29,6 +29,8 @@
       font-family: system-ui, -apple-system, sans-serif;
       overscroll-behavior: none;
       user-select: none;
+      -webkit-user-select: none;
+      -webkit-touch-callout: none;
       overflow: hidden;
     }
 
@@ -45,7 +47,6 @@
       overflow: hidden;
     }
 
-    /* Player stays fixed in place while bottom channels scroll */
     .player-section-fixed {
       width: 100%;
       flex-shrink: 0;
@@ -58,27 +59,39 @@
     .player-box {
       position: relative;
       width: 100%;
-      max-width: 960px;
+      max-width: 1120px;
       aspect-ratio: 16 / 9;
-      max-height: 54vh;
       background: #000;
-      border-radius: 12px;
+      border-radius: 16px;
       overflow: hidden;
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.75);
+      border: 1px solid rgba(255, 255, 255, 0.1);
     }
-    .player-box iframe {
+
+    /* Fixed 1280x720 virtual stage so browser zoom never changes player framing */
+    .player-stage {
       position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
+      top: 0;
+      left: 0;
+      width: 1280px;
+      height: 720px;
+      transform-origin: top left;
+      overflow: hidden;
+      background: #000;
+    }
+
+    .player-stage iframe {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 1280px;
+      height: 720px;
       border: 0;
       display: none;
       background: #000;
       transform-origin: center top;
-      transform: translate(0px, -96px) scale(1.16);
+      transform: translate(0px, -96px) scale(1.162);
     }
-    .player-box iframe.show { display: block; }
+    .player-stage iframe.show { display: block; }
 
     .wait-overlay {
       position: absolute;
@@ -87,10 +100,10 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 15px;
+      font-size: 14px;
       font-weight: 500;
-      letter-spacing: 0.6px;
-      color: #f3f4f6;
+      letter-spacing: 0.5px;
+      color: #e5e7eb;
       z-index: 5;
       pointer-events: none;
     }
@@ -107,15 +120,37 @@
       cursor: default;
     }
 
+    .top-fs-btn {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      width: 34px;
+      height: 30px;
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(18, 22, 30, 0.72);
+      color: #f3f4f6;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+    .top-fs-btn:hover {
+      background: rgba(30, 36, 48, 0.92);
+      border-color: rgba(255, 255, 255, 0.3);
+    }
+
     .vip-divider {
       width: 100%;
-      max-width: 960px;
+      max-width: 1120px;
       height: 1px;
       background: rgba(255, 255, 255, 0.07);
       flex-shrink: 0;
     }
 
-    /* Hidden scrollbar area for bottom channels */
     .bottom-scroll-area {
       width: 100%;
       flex: 1;
@@ -123,6 +158,7 @@
       overflow-y: auto;
       overflow-x: hidden;
       -webkit-overflow-scrolling: touch;
+      touch-action: pan-y;
       padding: 6px 4px 18px;
     }
 
@@ -170,11 +206,11 @@
     .vip-logo-badge {
       padding: 6px 12px;
       border-radius: 999px;
-      background: linear-gradient(135deg, #ff5f1f, #d91b5c, #5b21b6);
+      background: #262a34;
       color: #fff;
       font-size: 12px;
-      font-weight: 800;
-      letter-spacing: 0.6px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
       white-space: nowrap;
     }
     .vip-name {
@@ -192,9 +228,8 @@
     }
     @media (max-width: 640px) {
       .page { padding: 12px; gap: 14px; }
-      .player-box { max-height: 42vh; }
+      .player-box { border-radius: 14px; }
       .vip-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-      .player-box iframe { transform: translate(0px, -54px) scale(1.16); }
     }
 
     .center-modal-backdrop {
@@ -217,7 +252,6 @@
       border: 1px solid rgba(255, 255, 255, 0.08);
       border-radius: 18px;
       padding: 26px 24px 24px;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -298,7 +332,6 @@
       border: 1px solid rgba(255, 255, 255, 0.1);
       border-radius: 16px;
       padding: 22px;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
       display: flex;
       flex-direction: column;
       gap: 12px;
@@ -317,6 +350,101 @@
       padding: 3px 8px;
       border-radius: 999px;
     }
+
+    /* 2 Top Categories inside Popup */
+    .popup-cat-tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      background: #0d1018;
+      padding: 4px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .popup-cat-btn {
+      padding: 9px 10px;
+      border-radius: 8px;
+      border: 0;
+      background: transparent;
+      color: #9ca3af;
+      font-size: 11.5px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
+    }
+    .popup-cat-btn.active {
+      background: #e50914;
+      color: #ffffff;
+    }
+
+    .popup-pane {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .popup-pane.hidden {
+      display: none;
+    }
+
+    .channel-manage-list {
+      max-height: 230px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-right: 2px;
+    }
+    .manage-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #1a2030;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .manage-item-info {
+      min-width: 0;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      cursor: pointer;
+    }
+    .manage-item-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: #f9fafb;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .manage-item-url {
+      font-size: 11px;
+      color: #9ca3af;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .btn-del-item {
+      padding: 6px 10px;
+      border-radius: 7px;
+      border: 1px solid rgba(248, 113, 113, 0.35);
+      background: rgba(239, 68, 68, 0.16);
+      color: #fca5a5;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+    .btn-del-item:hover {
+      background: #dc2626;
+      color: #fff;
+    }
+
     .field-label {
       font-size: 11px;
       font-weight: 700;
@@ -361,18 +489,30 @@
 <body>
   <div class="page">
     <div class="player-section-fixed">
-      <div class="player-box" id="playerBox">
-        <div class="wait-overlay" id="waitOverlay">⏱ Please Wait ..</div>
+      <div class="player-box" id="playerBox" data-source-url="https://dtvworld.in/live-tv/channel/zee-tv/300396">
+        <div class="wait-overlay" id="waitOverlay">Please Wait ..</div>
+        <button type="button" class="top-fs-btn" id="topFsBtn" title="Fullscreen" aria-label="Fullscreen">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M8 3H5a2 2 0 0 0-2 2v3" />
+            <path d="M16 3h3a2 2 0 0 1 2 2v3" />
+            <path d="M8 21H5a2 2 0 0 1-2-2v-3" />
+            <path d="M16 21h3a2 2 0 0 0 2-2v-3" />
+          </svg>
+        </button>
         <div class="secret-click-zone" id="secretClickZone"></div>
-        <iframe
-          id="dtvFrame"
-          src="about:blank"
-          title="Zee TV - DTV World"
-          scrolling="no"
-          allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
-          allowfullscreen="true"
-          frameborder="0"
-        ></iframe>
+        <div class="player-stage" id="playerStage">
+          <iframe
+            id="dtvFrame"
+            src="about:blank"
+            title="Zee TV - DTV World"
+            scrolling="no"
+            allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
+            allowfullscreen="true"
+            frameborder="0"
+            webkitallowfullscreen="true"
+            mozallowfullscreen="true"
+          ></iframe>
+        </div>
       </div>
 
       <div class="vip-divider"></div>
@@ -403,29 +543,47 @@
 
     <div class="add-card" id="addCard" style="display:none;">
       <div class="add-card-top">
-        <h3>Add Channel</h3>
+        <h3 id="popupHeading">Add Channel</h3>
         <span class="session-tag" id="sessionTimerTag">24h active</span>
       </div>
 
-      <label class="field-label" for="chNameInput">CHANNEL NAME</label>
-      <input type="text" id="chNameInput" class="modal-input" placeholder="e.g. Zee TV" />
-
-      <label class="field-label" for="chLogoInput">LOGO</label>
-      <input type="text" id="chLogoInput" class="modal-input" placeholder="Logo image URL or short text (e.g. ZEE TV)" />
-
-      <label class="field-label" for="chUrlInput">URL</label>
-      <input type="url" id="chUrlInput" class="modal-input" placeholder="https://..." />
-
-      <div class="action-row">
-        <button type="button" class="btn-save" id="saveChannelBtn">UPLOAD TO GITHUB</button>
-        <button type="button" class="btn-closed" id="closeAddBtn">CLOSED</button>
+      <!-- 2 Top Categories -->
+      <div class="popup-cat-tabs">
+        <button type="button" class="popup-cat-btn active" id="tabLiveTvUrlBtn">LIVE TV URL</button>
+        <button type="button" class="popup-cat-btn" id="tabViewListBtn">VIEW LIST</button>
       </div>
+
+      <!-- Category 1: LIVE TV URL -->
+      <div class="popup-pane" id="paneLiveTvUrl">
+        <label class="field-label" for="chNameInput">CHANNEL NAME</label>
+        <input type="text" id="chNameInput" class="modal-input" placeholder="e.g. Zee TV" />
+
+        <label class="field-label" for="chLogoInput">LOGO</label>
+        <input type="text" id="chLogoInput" class="modal-input" placeholder="Logo image URL or short text (e.g. ZEE TV)" />
+
+        <label class="field-label" for="chUrlInput">URL</label>
+        <input type="url" id="chUrlInput" class="modal-input" placeholder="https://..." />
+
+        <div class="action-row">
+          <button type="button" class="btn-save" id="saveChannelBtn">UPLOAD TO GITHUB</button>
+          <button type="button" class="btn-closed" id="closeAddBtn">CLOSED</button>
+        </div>
+      </div>
+
+      <!-- Category 2: VIEW LIST -->
+      <div class="popup-pane hidden" id="paneViewList">
+        <div class="channel-manage-list" id="channelManageList"></div>
+        <div class="action-row">
+          <button type="button" class="btn-save" id="syncListBtn">UPLOAD TO GITHUB</button>
+          <button type="button" class="btn-closed" id="closeViewListBtn">CLOSED</button>
+        </div>
+      </div>
+
       <div class="status-note" id="saveStatusNote"></div>
     </div>
   </div>
 
   <script>
-    const STREAM_LIVE_AVAILABLE = false;
     const MASTER_PASSWORD = "Herosalman_929";
     const UNLOCK_DURATION_MS = 24 * 60 * 60 * 1000;
     const UNLOCK_STORAGE_KEY = "herosalman1_live_tvvvvv_unlock_until";
@@ -450,7 +608,10 @@
     let channels = [...FALLBACK_CHANNELS];
     let currentIndex = -1;
     let toolsFileSha = "";
+    let waitHideTimer = null;
 
+    const playerBoxEl = document.getElementById("playerBox");
+    const playerStageEl = document.getElementById("playerStage");
     const gridEl = document.getElementById("vipGrid");
     const bottomScrollEl = document.getElementById("bottomScrollArea");
     const frameEl = document.getElementById("dtvFrame");
@@ -460,14 +621,104 @@
     const modalEl = document.getElementById("centerModal");
     const lockCardEl = document.getElementById("lockCard");
     const addCardEl = document.getElementById("addCard");
+    const popupHeadingEl = document.getElementById("popupHeading");
     const passInputEl = document.getElementById("passInput");
     const lockMsgEl = document.getElementById("lockMsg");
     const sessionTimerTagEl = document.getElementById("sessionTimerTag");
+
+    const tabLiveTvUrlBtn = document.getElementById("tabLiveTvUrlBtn");
+    const tabViewListBtn = document.getElementById("tabViewListBtn");
+    const paneLiveTvUrlEl = document.getElementById("paneLiveTvUrl");
+    const paneViewListEl = document.getElementById("paneViewList");
+    const channelManageListEl = document.getElementById("channelManageList");
 
     const chNameInputEl = document.getElementById("chNameInput");
     const chLogoInputEl = document.getElementById("chLogoInput");
     const chUrlInputEl = document.getElementById("chUrlInput");
     const saveStatusNoteEl = document.getElementById("saveStatusNote");
+
+    function switchPopupCategory(mode) {
+      const isList = mode === "list";
+      tabLiveTvUrlBtn.classList.toggle("active", !isList);
+      tabViewListBtn.classList.toggle("active", isList);
+      paneLiveTvUrlEl.classList.toggle("hidden", isList);
+      paneViewListEl.classList.toggle("hidden", !isList);
+      popupHeadingEl.textContent = isList ? "Channel List" : "Add Channel";
+      saveStatusNoteEl.textContent = "";
+      if (isList) renderManageList();
+    }
+
+    tabLiveTvUrlBtn.addEventListener("click", () => switchPopupCategory("url"));
+    tabViewListBtn.addEventListener("click", () => switchPopupCategory("list"));
+
+    function renderManageList() {
+      channelManageListEl.innerHTML = "";
+      if (!channels.length) {
+        channelManageListEl.innerHTML = `<div style="font-size:12px;color:#9ca3af;padding:8px;">No channels found.</div>`;
+        return;
+      }
+
+      channels.forEach((ch, idx) => {
+        const displayName = toTitleCase(ch.name);
+        const row = document.createElement("div");
+        row.className = "manage-item";
+
+        const info = document.createElement("div");
+        info.className = "manage-item-info";
+        info.innerHTML = `
+          <div class="manage-item-name">${idx + 1}. ${displayName}</div>
+          <div class="manage-item-url">${ch.url || ""}</div>
+        `;
+        info.onclick = () => {
+          playCh(idx);
+          closeCenterModal();
+        };
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "btn-del-item";
+        delBtn.textContent = "Delete";
+        delBtn.onclick = async (e) => {
+          e.stopPropagation();
+          channels.splice(idx, 1);
+          if (currentIndex === idx) currentIndex = -1;
+          else if (currentIndex > idx) currentIndex -= 1;
+          renderGrid();
+          renderManageList();
+          saveStatusNoteEl.style.color = "#38bdf8";
+          saveStatusNoteEl.textContent = `${GH_FILE} update ho raha hai...`;
+          try {
+            await saveToolsJsonToRepo(JSON.stringify(channels, null, 2));
+            saveStatusNoteEl.style.color = "#34d399";
+            saveStatusNoteEl.textContent = `Deleted & saved to ${GH_REPO}/${GH_FILE}`;
+          } catch (err) {
+            saveStatusNoteEl.style.color = "#fbbf24";
+            saveStatusNoteEl.textContent = `Save error (${err.message})`;
+          }
+        };
+
+        row.appendChild(info);
+        row.appendChild(delBtn);
+        channelManageListEl.appendChild(row);
+      });
+    }
+
+    function syncPlayerStageScale() {
+      const boxW = playerBoxEl.clientWidth;
+      if (!boxW) return;
+      const scale = (boxW / 1280) + 0.002;
+      playerStageEl.style.transform = `scale(${scale})`;
+    }
+
+    if (typeof ResizeObserver !== "undefined") {
+      new ResizeObserver(syncPlayerStageScale).observe(playerBoxEl);
+    }
+    window.addEventListener("resize", syncPlayerStageScale);
+    syncPlayerStageScale();
+
+    function lockPageViewport() {
+      window.scrollTo(0, 0);
+    }
 
     window.addEventListener("wheel", (e) => {
       if (modalEl.classList.contains("open")) return;
@@ -475,6 +726,44 @@
         bottomScrollEl.scrollTop += e.deltaY;
       }
     }, { passive: true });
+
+    window.addEventListener("scroll", lockPageViewport, { passive: true });
+    window.addEventListener("resize", lockPageViewport);
+
+    document.addEventListener("keydown", function (e) {
+      if (modalEl.classList.contains("open")) return;
+      const keysToBlock = ["PageUp", "PageDown", "Home", "End"];
+      if (keysToBlock.includes(e.key)) {
+        e.preventDefault();
+      }
+    });
+
+    async function tryLockLandscape() {
+      try {
+        if (screen.orientation && typeof screen.orientation.lock === "function") {
+          await screen.orientation.lock("landscape");
+        }
+      } catch (_) {}
+    }
+
+    document.getElementById("topFsBtn").addEventListener("click", async (e) => {
+      e.stopPropagation();
+      try {
+        if (!document.fullscreenElement) {
+          await playerBoxEl.requestFullscreen();
+          await tryLockLandscape();
+        } else {
+          await document.exitFullscreen();
+        }
+      } catch (_) {}
+    });
+
+    document.addEventListener("fullscreenchange", function () {
+      syncPlayerStageScale();
+      if (document.fullscreenElement) {
+        tryLockLandscape();
+      }
+    });
 
     function toTitleCase(str) {
       return String(str || "")
@@ -531,6 +820,7 @@
       if (isUnlockedFor24Hours()) {
         lockCardEl.style.display = "none";
         addCardEl.style.display = "flex";
+        switchPopupCategory("url");
         updateSessionRemainingLabel();
         setTimeout(() => chNameInputEl.focus(), 40);
       } else {
@@ -558,6 +848,7 @@
 
     document.getElementById("cancelLockBtn").addEventListener("click", closeCenterModal);
     document.getElementById("closeAddBtn").addEventListener("click", closeCenterModal);
+    document.getElementById("closeViewListBtn").addEventListener("click", closeCenterModal);
     modalEl.addEventListener("click", (e) => {
       if (e.target === modalEl) closeCenterModal();
     });
@@ -568,6 +859,7 @@
         lockMsgEl.textContent = "";
         lockCardEl.style.display = "none";
         addCardEl.style.display = "flex";
+        switchPopupCategory("url");
         updateSessionRemainingLabel();
         setTimeout(() => chNameInputEl.focus(), 40);
       } else {
@@ -607,16 +899,24 @@
       if (!ch) return;
       currentIndex = idx;
       renderGrid();
+      playerBoxEl.dataset.sourceUrl = ch.url;
+      syncPlayerStageScale();
 
-      if (!STREAM_LIVE_AVAILABLE) {
-        frameEl.classList.remove("show");
-        frameEl.src = "about:blank";
-        waitEl.classList.remove("hide");
-        return;
-      }
-      waitEl.classList.add("hide");
+      clearTimeout(waitHideTimer);
+      waitEl.classList.remove("hide");
       frameEl.classList.add("show");
       frameEl.src = ch.url;
+
+      frameEl.onload = function () {
+        clearTimeout(waitHideTimer);
+        waitHideTimer = setTimeout(() => {
+          waitEl.classList.add("hide");
+        }, 700);
+      };
+
+      waitHideTimer = setTimeout(() => {
+        waitEl.classList.add("hide");
+      }, 2500);
     }
 
     async function loadToolsJson() {
@@ -736,7 +1036,27 @@
       }
     });
 
+    document.getElementById("syncListBtn").addEventListener("click", async () => {
+      if (!isUnlockedFor24Hours()) {
+        addCardEl.style.display = "none";
+        lockCardEl.style.display = "flex";
+        lockMsgEl.textContent = "24 hours poore ho gaye! Dobara password dalein.";
+        return;
+      }
+      saveStatusNoteEl.style.color = "#38bdf8";
+      saveStatusNoteEl.textContent = `${GH_REPO}/${GH_FILE} mein save ho raha hai...`;
+      try {
+        await saveToolsJsonToRepo(JSON.stringify(channels, null, 2));
+        saveStatusNoteEl.style.color = "#34d399";
+        saveStatusNoteEl.textContent = `Save ho gaya: ${GH_REPO}/${GH_FILE}`;
+      } catch (err) {
+        saveStatusNoteEl.style.color = "#fbbf24";
+        saveStatusNoteEl.textContent = `Save error (${err.message})`;
+      }
+    });
+
     document.addEventListener("contextmenu", (e) => e.preventDefault());
+    renderGrid();
     loadToolsJson();
   </script>
 </body>
