@@ -840,7 +840,8 @@
     let waitHideTimer = null;
     let hlsInstance = null;
 
-    // Two-finger pinch-to-zoom & pan state (active ONLY in Fullscreen)
+    // Two-finger pinch-to-zoom & pan state (starts at normal 0.00x centered in Fullscreen, user can pinch-zoom freely)
+    const DEFAULT_FS_PINCH_SCALE = 1;
     let pinchScale = 1;
     let pinchTx = 0;
     let pinchTy = 0;
@@ -1024,7 +1025,7 @@
         const fitScale = Math.min(scaleX, scaleY);
         const offsetX = (boxW - 1280 * fitScale) / 2;
         const offsetY = (boxH - 720 * fitScale) / 2;
-        if (pinchScale > 1.01) {
+        if (pinchScale > 1.005) {
           playerStageEl.style.transform = `translate(${offsetX + pinchTx}px, ${offsetY + pinchTy}px) scale(${fitScale * pinchScale})`;
         } else {
           playerStageEl.style.transform = `translate(${offsetX}px, ${offsetY}px) scale(${fitScale})`;
@@ -1100,8 +1101,8 @@
       }
     }
 
-    function resetPinchZoom() {
-      pinchScale = 1;
+    function resetPinchZoom(toDefaultFs = false) {
+      pinchScale = (toDefaultFs && isInFullscreenMode()) ? DEFAULT_FS_PINCH_SCALE : 1;
       pinchTx = 0;
       pinchTy = 0;
       isPinchActive = false;
@@ -1291,10 +1292,22 @@
           "width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
         );
       }
-      resetPinchZoom();
+      resetPinchZoom(isFs);
       syncPlayerStageScale();
-      setTimeout(syncPlayerStageScale, 120);
-      setTimeout(syncPlayerStageScale, 320);
+      setTimeout(() => {
+        if (isInFullscreenMode()) {
+          applyPinchTransform();
+        } else {
+          syncPlayerStageScale();
+        }
+      }, 120);
+      setTimeout(() => {
+        if (isInFullscreenMode()) {
+          applyPinchTransform();
+        } else {
+          syncPlayerStageScale();
+        }
+      }, 320);
       if (isFs) {
         tryLockLandscape();
       } else {
@@ -1489,7 +1502,7 @@
       currentIndex = idx;
       renderGrid();
       playerBoxEl.dataset.sourceUrl = ch.url;
-      resetPinchZoom();
+      resetPinchZoom(isInFullscreenMode());
 
       clearTimeout(waitHideTimer);
       waitEl.classList.remove("hide");
