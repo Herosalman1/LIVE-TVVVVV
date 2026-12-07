@@ -76,7 +76,6 @@
       transition: none !important;
     }
 
-    /* Fullscreen: PC par normal fullscreen; Mobile par front camera notch/cutout ke upar tak edge-to-edge */
     html.is-fullscreen,
     html.is-fullscreen body {
       position: fixed !important;
@@ -190,7 +189,6 @@
         background: #000 !important;
       }
 
-      /* Jab JW Player / iframe khud fullscreen me jaye to normal centered fit rakhein */
       .player-stage iframe:fullscreen,
       .player-stage iframe:-webkit-full-screen,
       .player-stage iframe:-moz-full-screen,
@@ -233,7 +231,6 @@
       }
     }
 
-    /* Fixed 1280x720 virtual stage so browser zoom never changes player framing */
     .player-stage {
       position: absolute;
       top: 0;
@@ -245,7 +242,6 @@
       background: #000;
     }
 
-    /* DTV World exact crop/zoom so white outer page never shows on mobile or PC */
     .player-stage iframe {
       position: absolute;
       top: 0;
@@ -260,7 +256,6 @@
     }
     .player-stage iframe.show { display: block; }
 
-    /* Mobile Fullscreen: original 16:9 size ke saath screen ke beech me clean center fit */
     @media (max-width: 899px) {
       html.is-fullscreen .player-box .player-stage,
       .player-box:fullscreen .player-stage,
@@ -287,13 +282,11 @@
       }
     }
 
-    /* Other non-DTV iframe URLs: normal un-zoomed 1280x720 size */
     .player-box.is-other-stream .player-stage iframe {
       transform-origin: center center;
       transform: translate(0px, 0px) scale(1);
     }
 
-    /* Direct HLS (.m3u8) / video stream: normal full 16:9 size inside player-box */
     .hls-video {
       position: absolute;
       inset: 0;
@@ -311,7 +304,6 @@
       display: none;
     }
 
-    /* Invisible left & right double-tap/click zones for edge-to-edge fullscreen */
     .side-dblclick-zone {
       position: absolute;
       top: 0;
@@ -325,7 +317,6 @@
     .side-dblclick-zone.left { left: 0; }
     .side-dblclick-zone.right { right: 0; }
 
-    /* YouTube-style live pinch zoom indicator badge in center of screen */
     .zoom-hud-badge {
       position: absolute;
       top: 50%;
@@ -366,7 +357,6 @@
     }
     .wait-overlay.hide { display: none; }
 
-    /* Dead stream / 404 screen state */
     .dead-stream-overlay {
       position: absolute;
       inset: 0;
@@ -462,12 +452,15 @@
       align-items: center;
       justify-content: center;
       overflow: hidden;
+      border-radius: 4px;
+      touch-action: manipulation;
     }
     .vip-logo img {
       max-width: 100%;
       max-height: 100%;
       object-fit: contain;
       display: block;
+      pointer-events: none;
     }
     .vip-logo-badge {
       padding: 6px 12px;
@@ -478,6 +471,7 @@
       font-weight: 700;
       letter-spacing: 0.5px;
       white-space: nowrap;
+      pointer-events: none;
     }
     .vip-name {
       font-size: 11px;
@@ -550,8 +544,6 @@
       color: #f9fafb;
       font-size: 13.5px;
       outline: none;
-      user-select: text;
-      -webkit-user-select: text;
     }
     .modal-input:focus { border-color: #a855f7; }
     .lock-msg {
@@ -646,55 +638,6 @@
       color: #ffffff;
     }
 
-    .direct-search-wrap {
-      position: relative;
-      width: 100%;
-      display: flex;
-      align-items: center;
-    }
-    .direct-search-input {
-      width: 100%;
-      padding: 10px 38px 10px 12px;
-      border-radius: 10px;
-      border: 1.5px solid #00e5ff;
-      background: #1a2030;
-      color: #f9fafb;
-      font-size: 13px;
-      outline: none;
-      user-select: text;
-      -webkit-user-select: text;
-    }
-    .direct-search-input:focus {
-      border-color: #e50914;
-    }
-    .direct-search-clear {
-      position: absolute;
-      right: 8px;
-      padding: 3px 8px;
-      border-radius: 6px;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      background: #252b3b;
-      color: #d1d5db;
-      font-size: 11px;
-      font-weight: 700;
-      cursor: pointer;
-      display: none;
-    }
-    .direct-search-clear.show {
-      display: inline-block;
-    }
-    .direct-search-results {
-      max-height: 210px;
-      overflow-y: auto;
-      display: none;
-      flex-direction: column;
-      gap: 8px;
-      padding-right: 2px;
-    }
-    .direct-search-results.show {
-      display: flex;
-    }
-
     .popup-pane {
       display: flex;
       flex-direction: column;
@@ -704,47 +647,18 @@
       display: none;
     }
 
-    .search-box-wrap {
-      position: relative;
+    .list-search-input {
       width: 100%;
-      display: flex;
-      align-items: center;
-    }
-    .search-box-input {
-      width: 100%;
-      padding: 11px 38px 11px 13px;
+      padding: 10px 12px;
       border-radius: 10px;
-      border: 1.5px solid #00e5ff;
+      border: 1.5px solid rgba(56, 189, 248, 0.65);
       background: #1a2030;
       color: #f9fafb;
       font-size: 13px;
       outline: none;
-      user-select: text;
-      -webkit-user-select: text;
     }
-    .search-box-input:focus {
-      border-color: #e50914;
-    }
-    .search-clear-btn {
-      position: absolute;
-      right: 8px;
-      padding: 3px 8px;
-      border-radius: 6px;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      background: #252b3b;
-      color: #d1d5db;
-      font-size: 11px;
-      font-weight: 700;
-      cursor: pointer;
-      display: none;
-    }
-    .search-clear-btn.show {
-      display: inline-block;
-    }
-    .search-match-count {
-      font-size: 11px;
-      color: #9ca3af;
-      margin-top: -6px;
+    .list-search-input:focus {
+      border-color: #00e5ff;
     }
 
     .channel-manage-list {
@@ -804,6 +718,78 @@
       color: #fff;
     }
 
+    .confirm-card {
+      width: 100%;
+      max-width: 390px;
+      background: #141824;
+      border: 1px solid rgba(248, 113, 113, 0.35);
+      border-radius: 18px;
+      padding: 24px 22px;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+      text-align: center;
+    }
+    .confirm-title {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 0.6px;
+      color: #f87171;
+      text-transform: uppercase;
+    }
+    .confirm-channel-name {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #1a2030;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #f9fafb;
+      font-size: 13.5px;
+      font-weight: 700;
+      word-break: break-word;
+    }
+    .confirm-status {
+      min-height: 18px;
+      font-size: 12px;
+      color: #38bdf8;
+    }
+    .confirm-actions {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 2px;
+    }
+    .btn-yes {
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 0;
+      background: #dc2626;
+      color: #ffffff;
+      font-size: 12.5px;
+      font-weight: 800;
+      letter-spacing: 0.7px;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+    .btn-yes:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+    .btn-no {
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: #252b3b;
+      color: #e5e7eb;
+      font-size: 12.5px;
+      font-weight: 800;
+      letter-spacing: 0.7px;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+
     .field-label {
       font-size: 11px;
       font-weight: 700;
@@ -839,61 +825,6 @@
       font-size: 12px;
       font-weight: 800;
       letter-spacing: 0.6px;
-      text-transform: uppercase;
-      cursor: pointer;
-    }
-    .confirm-delete-card {
-      width: 100%;
-      max-width: 390px;
-      background: #141824;
-      border: 1px solid rgba(239, 68, 68, 0.35);
-      border-radius: 16px;
-      padding: 22px;
-      display: none;
-      flex-direction: column;
-      gap: 12px;
-      text-align: center;
-    }
-    .confirm-delete-title {
-      font-size: 17px;
-      font-weight: 800;
-      color: #f87171;
-      text-transform: uppercase;
-      letter-spacing: 0.6px;
-    }
-    .confirm-delete-desc {
-      font-size: 13px;
-      color: #e5e7eb;
-      line-height: 1.45;
-    }
-    .confirm-delete-actions {
-      width: 100%;
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 12px;
-      margin-top: 4px;
-    }
-    .btn-yes-delete {
-      padding: 11px 14px;
-      border-radius: 10px;
-      border: 0;
-      background: #dc2626;
-      color: #ffffff;
-      font-size: 12px;
-      font-weight: 800;
-      letter-spacing: 0.7px;
-      text-transform: uppercase;
-      cursor: pointer;
-    }
-    .btn-no-delete {
-      padding: 11px 14px;
-      border-radius: 10px;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      background: #252b3b;
-      color: #e5e7eb;
-      font-size: 12px;
-      font-weight: 800;
-      letter-spacing: 0.7px;
       text-transform: uppercase;
       cursor: pointer;
     }
@@ -963,6 +894,16 @@
       </div>
     </div>
 
+    <div class="confirm-card" id="confirmDeleteCard">
+      <div class="confirm-title">DELETE CHANNEL?</div>
+      <div class="confirm-channel-name" id="confirmChannelName">Channel</div>
+      <div class="confirm-status" id="confirmDeleteStatus">Kya aap is channel ko delete karke GitHub par upload karna chahte hain?</div>
+      <div class="confirm-actions">
+        <button type="button" class="btn-yes" id="confirmYesBtn">YES</button>
+        <button type="button" class="btn-no" id="confirmNoBtn">NO</button>
+      </div>
+    </div>
+
     <div class="add-card" id="addCard" style="display:none;">
       <div class="add-card-top">
         <h3 id="popupHeading">Add Channel</h3>
@@ -973,18 +914,6 @@
         <button type="button" class="popup-cat-btn active" id="tabLiveTvUrlBtn">LIVE TV URL</button>
         <button type="button" class="popup-cat-btn" id="tabViewListBtn">VIEW LIST</button>
       </div>
-
-      <div class="direct-search-wrap">
-        <input
-          type="text"
-          id="directSearchInput"
-          class="direct-search-input"
-          placeholder="Search channel yahan type karein..."
-          autocomplete="off"
-        />
-        <button type="button" class="direct-search-clear" id="directSearchClearBtn">Clear</button>
-      </div>
-      <div class="direct-search-results" id="directSearchResults"></div>
 
       <div class="popup-pane" id="paneLiveTvUrl">
         <label class="field-label" for="chNameInput">CHANNEL NAME</label>
@@ -1003,6 +932,13 @@
       </div>
 
       <div class="popup-pane hidden" id="paneViewList">
+        <input
+          type="text"
+          id="channelSearchInput"
+          class="list-search-input"
+          placeholder="Channel search karein..."
+          autocomplete="off"
+        />
         <div class="channel-manage-list" id="channelManageList"></div>
         <div class="action-row">
           <button type="button" class="btn-save" id="syncListBtn">UPLOAD TO GITHUB</button>
@@ -1011,16 +947,6 @@
       </div>
 
       <div class="status-note" id="saveStatusNote"></div>
-    </div>
-
-    <div class="confirm-delete-card" id="confirmDeleteCard">
-      <div class="confirm-delete-title">DELETE CHANNEL?</div>
-      <div class="confirm-delete-desc" id="confirmDeleteText">Kya aap is channel ko delete karke GitHub par upload karna chahte hain?</div>
-      <div class="confirm-delete-actions">
-        <button type="button" class="btn-yes-delete" id="confirmYesDeleteBtn">YES</button>
-        <button type="button" class="btn-no-delete" id="confirmNoDeleteBtn">NO</button>
-      </div>
-      <div class="status-note" id="deleteStatusNote"></div>
     </div>
   </div>
 
@@ -1038,8 +964,6 @@
     const GH_FILE = "tools.json";
     const GH_BRANCH = "main";
 
-    const FALLBACK_CHANNELS = [];
-
     let channels = [];
     let currentIndex = -1;
     let toolsFileSha = "";
@@ -1048,10 +972,11 @@
     let streamHealthInterval = null;
     let hlsInstance = null;
     let activeSessionToken = 0;
-    let pendingDeleteIndex = null;
-    let pendingAfterUnlockAction = null;
 
-    // Two-finger pinch-to-zoom & pan state (starts at normal 0.00x centered in Fullscreen, user can pinch-zoom freely)
+    // Pending action after unlocking password lock ("add" or "delete")
+    let postUnlockAction = "add";
+    let pendingDeleteIndex = -1;
+
     const DEFAULT_FS_PINCH_SCALE = 1;
     let pinchScale = 1;
     let pinchTx = 0;
@@ -1081,12 +1006,13 @@
 
     const modalEl = document.getElementById("centerModal");
     const lockCardEl = document.getElementById("lockCard");
-    const addCardEl = document.getElementById("addCard");
     const confirmDeleteCardEl = document.getElementById("confirmDeleteCard");
-    const confirmDeleteTextEl = document.getElementById("confirmDeleteText");
-    const confirmYesDeleteBtn = document.getElementById("confirmYesDeleteBtn");
-    const confirmNoDeleteBtn = document.getElementById("confirmNoDeleteBtn");
-    const deleteStatusNoteEl = document.getElementById("deleteStatusNote");
+    const confirmChannelNameEl = document.getElementById("confirmChannelName");
+    const confirmDeleteStatusEl = document.getElementById("confirmDeleteStatus");
+    const confirmYesBtn = document.getElementById("confirmYesBtn");
+    const confirmNoBtn = document.getElementById("confirmNoBtn");
+
+    const addCardEl = document.getElementById("addCard");
     const popupHeadingEl = document.getElementById("popupHeading");
     const passInputEl = document.getElementById("passInput");
     const lockMsgEl = document.getElementById("lockMsg");
@@ -1096,10 +1022,8 @@
     const tabViewListBtn = document.getElementById("tabViewListBtn");
     const paneLiveTvUrlEl = document.getElementById("paneLiveTvUrl");
     const paneViewListEl = document.getElementById("paneViewList");
+    const channelSearchInputEl = document.getElementById("channelSearchInput");
     const channelManageListEl = document.getElementById("channelManageList");
-    const directSearchInputEl = document.getElementById("directSearchInput");
-    const directSearchClearBtn = document.getElementById("directSearchClearBtn");
-    const directSearchResultsEl = document.getElementById("directSearchResults");
 
     const chNameInputEl = document.getElementById("chNameInput");
     const chLogoInputEl = document.getElementById("chLogoInput");
@@ -1398,112 +1322,83 @@
       paneViewListEl.classList.toggle("hidden", !isList);
       popupHeadingEl.textContent = isList ? "Channel List" : "Add Channel";
       saveStatusNoteEl.textContent = "";
-      if (isList) renderManageList();
+      if (isList) {
+        if (channelSearchInputEl) channelSearchInputEl.value = "";
+        renderManageList("");
+        setTimeout(() => channelSearchInputEl && channelSearchInputEl.focus(), 40);
+      }
     }
 
     tabLiveTvUrlBtn.addEventListener("click", () => switchPopupCategory("url"));
     tabViewListBtn.addEventListener("click", () => switchPopupCategory("list"));
 
-    function buildChannelRowElement(ch, idx, onAfterDelete) {
-      const displayName = toTitleCase(ch.name);
-      const row = document.createElement("div");
-      row.className = "manage-item";
-
-      const info = document.createElement("div");
-      info.className = "manage-item-info";
-      info.innerHTML = `
-        <div class="manage-item-name">${idx + 1}. ${displayName}</div>
-        <div class="manage-item-url">${ch.url || ""}</div>
-      `;
-      info.onclick = () => {
-        playCh(idx);
-        closeCenterModal();
-      };
-
-      const delBtn = document.createElement("button");
-      delBtn.type = "button";
-      delBtn.className = "btn-del-item";
-      delBtn.textContent = "Delete";
-      delBtn.onclick = async (e) => {
-        e.stopPropagation();
-        channels.splice(idx, 1);
-        if (currentIndex === idx) currentIndex = -1;
-        else if (currentIndex > idx) currentIndex -= 1;
-        renderGrid();
-        if (typeof onAfterDelete === "function") onAfterDelete();
-        saveStatusNoteEl.style.color = "#38bdf8";
-        saveStatusNoteEl.textContent = `${GH_FILE} update ho raha hai...`;
-        try {
-          await saveToolsJsonToRepo(JSON.stringify(channels, null, 2));
-          saveStatusNoteEl.style.color = "#34d399";
-          saveStatusNoteEl.textContent = `Deleted & saved to ${GH_REPO}/${GH_FILE}`;
-        } catch (err) {
-          saveStatusNoteEl.style.color = "#fbbf24";
-          saveStatusNoteEl.textContent = `Save error (${err.message})`;
-        }
-      };
-
-      row.appendChild(info);
-      row.appendChild(delBtn);
-      return row;
-    }
-
-    function renderManageList() {
+    function renderManageList(searchQuery = "") {
       channelManageListEl.innerHTML = "";
+      const q = String(searchQuery || "").trim().toLowerCase();
+
+      const matches = channels
+        .map((ch, idx) => ({ ch, idx, displayName: toTitleCase(ch.name) }))
+        .filter(({ ch, idx, displayName }) => {
+          if (!q) return true;
+          const numStr = String(idx + 1);
+          const rawName = String(ch.name || "").toLowerCase();
+          const dispLower = displayName.toLowerCase();
+          const logoLower = String(ch.logo || "").toLowerCase();
+          const urlLower = String(ch.url || "").toLowerCase();
+          return (
+            dispLower.includes(q) ||
+            rawName.includes(q) ||
+            logoLower.includes(q) ||
+            urlLower.includes(q) ||
+            numStr === q
+          );
+        });
+
       if (!channels.length) {
         channelManageListEl.innerHTML = `<div style="font-size:12px;color:#9ca3af;padding:8px;">No channels found.</div>`;
         return;
       }
 
-      channels.forEach((ch, idx) => {
-        channelManageListEl.appendChild(buildChannelRowElement(ch, idx, renderManageList));
-      });
-    }
-
-    function renderDirectSearchMatches() {
-      const rawQuery = (directSearchInputEl.value || "").trim();
-      const queryLower = rawQuery.toLowerCase();
-      directSearchClearBtn.classList.toggle("show", rawQuery.length > 0);
-      directSearchResultsEl.innerHTML = "";
-
-      if (!rawQuery) {
-        directSearchResultsEl.classList.remove("show");
+      if (!matches.length) {
+        channelManageListEl.innerHTML = `<div style="font-size:12px;color:#f87171;padding:8px;">Koi matching channel nahi mila.</div>`;
         return;
       }
 
-      const matched = channels
-        .map((ch, idx) => ({ ch, idx }))
-        .filter(({ ch, idx }) => {
-          const nameStr = String(ch.name || "").toLowerCase();
-          const logoStr = String(ch.logo || "").toLowerCase();
-          const urlStr = String(ch.url || "").toLowerCase();
-          const numStr = String(idx + 1);
-          return (
-            nameStr.includes(queryLower) ||
-            logoStr.includes(queryLower) ||
-            urlStr.includes(queryLower) ||
-            numStr === queryLower
-          );
-        });
+      matches.forEach(({ ch, idx, displayName }) => {
+        const row = document.createElement("div");
+        row.className = "manage-item";
 
-      directSearchResultsEl.classList.add("show");
+        const info = document.createElement("div");
+        info.className = "manage-item-info";
+        info.innerHTML = `
+          <div class="manage-item-name">${idx + 1}. ${displayName}</div>
+          <div class="manage-item-url">${ch.url || ""}</div>
+        `;
+        info.onclick = () => {
+          playCh(idx);
+          closeCenterModal();
+        };
 
-      if (!matched.length) {
-        directSearchResultsEl.innerHTML = `<div style="font-size:12px;color:#9ca3af;padding:8px 10px;background:#1a2030;border-radius:10px;">No matching channel for "${rawQuery}".</div>`;
-        return;
-      }
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "btn-del-item";
+        delBtn.textContent = "Delete";
+        delBtn.onclick = (e) => {
+          e.stopPropagation();
+          openDeleteConfirmModal(idx);
+        };
 
-      matched.forEach(({ ch, idx }) => {
-        directSearchResultsEl.appendChild(buildChannelRowElement(ch, idx, renderDirectSearchMatches));
+        row.appendChild(info);
+        row.appendChild(delBtn);
+        channelManageListEl.appendChild(row);
       });
     }
 
-    directSearchInputEl.addEventListener("input", renderDirectSearchMatches);
-    directSearchClearBtn.addEventListener("click", () => {
-      directSearchInputEl.value = "";
-      renderDirectSearchMatches();
-      directSearchInputEl.focus();
-    });
+    if (channelSearchInputEl) {
+      channelSearchInputEl.addEventListener("input", (e) => {
+        renderManageList(e.target.value);
+      });
+    }
 
     function syncPlayerStageScale() {
       const rect = playerBoxEl.getBoundingClientRect();
@@ -1617,7 +1512,6 @@
     let panStartTouch = null;
     let panStartOffset = { x: 0, y: 0 };
 
-    /* Fullscreen mein YouTube-style 2-finger pinch-to-zoom & pan allow karein, normal view locked rakhein */
     if (playerBoxEl) {
       playerBoxEl.addEventListener("touchstart", function (e) {
         if (!isInFullscreenMode()) return;
@@ -1762,7 +1656,6 @@
       }
     }
 
-    // Agar inner video/iframe fullscreen jaye to parent playerBox ko edge-to-edge fullscreen karo taaki camera cutout cover ho
     function handleFullscreenStateChange() {
       const fsEl =
         document.fullscreenElement ||
@@ -1771,7 +1664,6 @@
         document.msFullscreenElement;
       const isFs = Boolean(fsEl);
 
-      // Jab JW Player / iframe khud fullscreen me jaye to turant parent playerBox ko edge-to-edge fullscreen me shift karo
       if (isFs && fsEl !== playerBoxEl && playerBoxEl.contains(fsEl) && playerBoxEl.requestFullscreen) {
         requestEdgeToEdgeFullscreen(playerBoxEl);
       }
@@ -1806,7 +1698,6 @@
       }
     }
 
-    // Direct <video> fullscreen par bhi parent playerBox ko hi edge-to-edge fullscreen me bhejein
     if (videoEl) {
       videoEl.addEventListener("webkitbeginfullscreen", function (e) {
         e.preventDefault();
@@ -1904,11 +1795,47 @@
       sessionTimerTagEl.textContent = `${hrs}h ${mins}m left`;
     }
 
+    function showPasswordModal(nextAction = "add", targetIdx = -1) {
+      postUnlockAction = nextAction;
+      if (targetIdx >= 0) pendingDeleteIndex = targetIdx;
+      lockMsgEl.textContent = "";
+      passInputEl.value = "";
+      addCardEl.style.display = "none";
+      confirmDeleteCardEl.style.display = "none";
+      lockCardEl.style.display = "flex";
+      modalEl.classList.add("open");
+      setTimeout(() => passInputEl.focus(), 40);
+    }
+
+    function openDeleteConfirmModal(idx) {
+      const ch = channels[idx];
+      if (!ch) return;
+      pendingDeleteIndex = idx;
+      confirmChannelNameEl.textContent = `${idx + 1}. ${toTitleCase(ch.name)}`;
+      confirmDeleteStatusEl.style.color = "#38bdf8";
+      confirmDeleteStatusEl.textContent = "Kya aap is channel ko delete karke GitHub par upload karna chahte hain?";
+      confirmYesBtn.disabled = false;
+      confirmNoBtn.disabled = false;
+      lockCardEl.style.display = "none";
+      addCardEl.style.display = "none";
+      confirmDeleteCardEl.style.display = "flex";
+      modalEl.classList.add("open");
+    }
+
+    function handleLogoDoubleTrigger(idx) {
+      if (!channels[idx]) return;
+      if (!isUnlockedFor24Hours()) {
+        showPasswordModal("delete", idx);
+      } else {
+        openDeleteConfirmModal(idx);
+      }
+    }
+
     function openCenterModal() {
       lockMsgEl.textContent = "";
       saveStatusNoteEl.textContent = "";
-      deleteStatusNoteEl.textContent = "";
       passInputEl.value = "";
+      postUnlockAction = "add";
       modalEl.classList.add("open");
 
       if (isUnlockedFor24Hours()) {
@@ -1926,66 +1853,9 @@
       }
     }
 
-    function openDeleteConfirmModal(idx) {
-      const ch = channels[idx];
-      if (!ch) return;
-      pendingDeleteIndex = idx;
-      lockMsgEl.textContent = "";
-      saveStatusNoteEl.textContent = "";
-      deleteStatusNoteEl.textContent = "";
-      passInputEl.value = "";
-      modalEl.classList.add("open");
-
-      if (!isUnlockedFor24Hours()) {
-        pendingAfterUnlockAction = () => openDeleteConfirmModal(idx);
-        addCardEl.style.display = "none";
-        confirmDeleteCardEl.style.display = "none";
-        lockCardEl.style.display = "flex";
-        setTimeout(() => passInputEl.focus(), 40);
-        return;
-      }
-
-      pendingAfterUnlockAction = null;
-      lockCardEl.style.display = "none";
-      addCardEl.style.display = "none";
-      confirmDeleteCardEl.style.display = "flex";
-      confirmDeleteTextEl.textContent = `"${toTitleCase(ch.name)}" channel ko delete karke GitHub par upload karein?`;
-    }
-
-    async function deleteChannelAndUploadInstant(idx) {
-      if (idx === null || idx < 0 || idx >= channels.length) return;
-      const targetCh = channels[idx];
-      channels.splice(idx, 1);
-      if (currentIndex === idx) currentIndex = -1;
-      else if (currentIndex > idx) currentIndex -= 1;
-
-      renderGrid();
-      if (!paneViewListEl.classList.contains("hidden")) renderManageList();
-      if (directSearchInputEl.value.trim()) renderDirectSearchMatches();
-
-      deleteStatusNoteEl.style.color = "#38bdf8";
-      deleteStatusNoteEl.textContent = `"${toTitleCase(targetCh.name)}" delete ho raha hai aur GitHub par upload ho raha hai...`;
-
-      try {
-        await saveToolsJsonToRepo(JSON.stringify(channels, null, 2));
-        deleteStatusNoteEl.style.color = "#34d399";
-        deleteStatusNoteEl.textContent = `Deleted & GitHub (${GH_FILE}) par upload ho gaya!`;
-        setTimeout(() => {
-          if (pendingDeleteIndex === null) return;
-          pendingDeleteIndex = null;
-          closeCenterModal();
-        }, 550);
-      } catch (err) {
-        deleteStatusNoteEl.style.color = "#fbbf24";
-        deleteStatusNoteEl.textContent = `Upload error (${err.message})`;
-      }
-    }
-
     function closeCenterModal() {
-      pendingDeleteIndex = null;
-      pendingAfterUnlockAction = null;
-      confirmDeleteCardEl.style.display = "none";
       modalEl.classList.remove("open");
+      confirmDeleteCardEl.style.display = "none";
     }
 
     let clickTimestamps = [];
@@ -2003,20 +1873,58 @@
     document.getElementById("cancelLockBtn").addEventListener("click", closeCenterModal);
     document.getElementById("closeAddBtn").addEventListener("click", closeCenterModal);
     document.getElementById("closeViewListBtn").addEventListener("click", closeCenterModal);
-    confirmNoDeleteBtn.addEventListener("click", closeCenterModal);
-    confirmYesDeleteBtn.addEventListener("click", async () => {
+    confirmNoBtn.addEventListener("click", closeCenterModal);
+    modalEl.addEventListener("click", (e) => {
+      if (e.target === modalEl && !confirmYesBtn.disabled) closeCenterModal();
+    });
+
+    confirmYesBtn.addEventListener("click", async () => {
       if (!isUnlockedFor24Hours()) {
-        const idxToDelete = pendingDeleteIndex;
-        pendingAfterUnlockAction = () => openDeleteConfirmModal(idxToDelete);
-        confirmDeleteCardEl.style.display = "none";
-        lockCardEl.style.display = "flex";
-        lockMsgEl.textContent = "24 hours poore ho gaye! Dobara password dalein.";
+        showPasswordModal("delete", pendingDeleteIndex);
         return;
       }
-      await deleteChannelAndUploadInstant(pendingDeleteIndex);
-    });
-    modalEl.addEventListener("click", (e) => {
-      if (e.target === modalEl) closeCenterModal();
+      const idx = pendingDeleteIndex;
+      if (idx < 0 || idx >= channels.length) {
+        closeCenterModal();
+        return;
+      }
+
+      const deletedName = toTitleCase(channels[idx].name);
+      const previousChannels = channels.slice();
+      const previousCurrentIndex = currentIndex;
+
+      channels.splice(idx, 1);
+      if (currentIndex === idx) currentIndex = -1;
+      else if (currentIndex > idx) currentIndex -= 1;
+
+      renderGrid();
+      if (!paneViewListEl.classList.contains("hidden")) {
+        renderManageList(channelSearchInputEl ? channelSearchInputEl.value : "");
+      }
+
+      confirmYesBtn.disabled = true;
+      confirmNoBtn.disabled = true;
+      confirmDeleteStatusEl.style.color = "#38bdf8";
+      confirmDeleteStatusEl.textContent = `"${deletedName}" delete ho raha hai aur GitHub par upload ho raha hai...`;
+
+      try {
+        await saveToolsJsonToRepo(JSON.stringify(channels, null, 2));
+        confirmDeleteStatusEl.style.color = "#34d399";
+        confirmDeleteStatusEl.textContent = `"${deletedName}" deleted aur GitHub par upload ho gaya!`;
+        setTimeout(() => {
+          confirmYesBtn.disabled = false;
+          confirmNoBtn.disabled = false;
+          closeCenterModal();
+        }, 650);
+      } catch (err) {
+        channels = previousChannels;
+        currentIndex = previousCurrentIndex;
+        renderGrid();
+        confirmYesBtn.disabled = false;
+        confirmNoBtn.disabled = false;
+        confirmDeleteStatusEl.style.color = "#f87171";
+        confirmDeleteStatusEl.textContent = `Upload error: ${err.message}`;
+      }
     });
 
     function verifyMasterPassword() {
@@ -2024,16 +1932,17 @@
         localStorage.setItem(UNLOCK_STORAGE_KEY, String(Date.now() + UNLOCK_DURATION_MS));
         lockMsgEl.textContent = "";
         lockCardEl.style.display = "none";
-        if (typeof pendingAfterUnlockAction === "function") {
-          const nextAction = pendingAfterUnlockAction;
-          pendingAfterUnlockAction = null;
-          nextAction();
-          return;
+
+        if (postUnlockAction === "delete" && pendingDeleteIndex >= 0 && pendingDeleteIndex < channels.length) {
+          postUnlockAction = "add";
+          openDeleteConfirmModal(pendingDeleteIndex);
+        } else {
+          postUnlockAction = "add";
+          addCardEl.style.display = "flex";
+          switchPopupCategory("url");
+          updateSessionRemainingLabel();
+          setTimeout(() => chNameInputEl.focus(), 40);
         }
-        addCardEl.style.display = "flex";
-        switchPopupCategory("url");
-        updateSessionRemainingLabel();
-        setTimeout(() => chNameInputEl.focus(), 40);
       } else {
         lockMsgEl.textContent = "Galat password! Dobara try karein.";
       }
@@ -2051,55 +1960,51 @@
         const card = document.createElement("div");
         card.className = "vip-card" + (idx === currentIndex ? " active" : "");
 
+        const logoBox = document.createElement("div");
+        logoBox.className = "vip-logo";
+
         const logoVal = (ch.logo || "").trim();
         const isImgUrl = /^https?:\/\//i.test(logoVal) || /^\.?\//i.test(logoVal);
-        const logoHtml = isImgUrl
-          ? `<img src="${logoVal}" alt="${displayName}" />`
-          : `<span class="vip-logo-badge">${logoVal || displayName}</span>`;
-
-        card.innerHTML = `
-          <div class="vip-logo">${logoHtml}</div>
-          <div class="vip-name">${displayName}</div>
-        `;
-
-        let singleClickTimer = null;
-        let lastLogoTapTime = 0;
-        let skipNextClick = false;
-
-        const logoBoxEl = card.querySelector(".vip-logo");
-        if (logoBoxEl) {
-          const handleLogoDoubleTrigger = (e) => {
-            e.preventDefault();
-            e.stopPropagation();
-            clearTimeout(singleClickTimer);
-            skipNextClick = true;
-            openDeleteConfirmModal(idx);
-          };
-
-          logoBoxEl.addEventListener("dblclick", handleLogoDoubleTrigger);
-          logoBoxEl.addEventListener("touchend", (e) => {
-            if (e.touches && e.touches.length > 0) return;
-            const now = Date.now();
-            if (now - lastLogoTapTime <= 320) {
-              lastLogoTapTime = 0;
-              handleLogoDoubleTrigger(e);
-            } else {
-              lastLogoTapTime = now;
-            }
-          }, { passive: false });
+        if (isImgUrl) {
+          const img = document.createElement("img");
+          img.src = logoVal;
+          img.alt = displayName;
+          logoBox.appendChild(img);
+        } else {
+          const badge = document.createElement("span");
+          badge.className = "vip-logo-badge";
+          badge.textContent = logoVal || displayName;
+          logoBox.appendChild(badge);
         }
 
-        card.onclick = () => {
-          if (skipNextClick) {
-            skipNextClick = false;
-            return;
+        // Double-click (desktop) & double-tap (mobile/touch) on channel logo
+        let lastLogoTapTime = 0;
+        logoBox.addEventListener("dblclick", (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          lastLogoTapTime = 0;
+          handleLogoDoubleTrigger(idx);
+        });
+        logoBox.addEventListener("touchend", (e) => {
+          if (e.touches && e.touches.length > 0) return;
+          const now = Date.now();
+          if (now - lastLogoTapTime <= 340) {
+            lastLogoTapTime = 0;
+            e.preventDefault();
+            e.stopPropagation();
+            handleLogoDoubleTrigger(idx);
+          } else {
+            lastLogoTapTime = now;
           }
-          clearTimeout(singleClickTimer);
-          singleClickTimer = setTimeout(() => {
-            playCh(idx);
-          }, 180);
-        };
+        }, { passive: false });
 
+        const nameEl = document.createElement("div");
+        nameEl.className = "vip-name";
+        nameEl.textContent = displayName;
+
+        card.appendChild(logoBox);
+        card.appendChild(nameEl);
+        card.onclick = () => playCh(idx);
         gridEl.appendChild(card);
       });
     }
@@ -2235,8 +2140,7 @@
 
     document.getElementById("saveChannelBtn").addEventListener("click", async () => {
       if (!isUnlockedFor24Hours()) {
-        addCardEl.style.display = "none";
-        lockCardEl.style.display = "flex";
+        showPasswordModal("add");
         lockMsgEl.textContent = "24 hours poore ho gaye! Dobara password dalein.";
         return;
       }
@@ -2274,8 +2178,7 @@
 
     document.getElementById("syncListBtn").addEventListener("click", async () => {
       if (!isUnlockedFor24Hours()) {
-        addCardEl.style.display = "none";
-        lockCardEl.style.display = "flex";
+        showPasswordModal("add");
         lockMsgEl.textContent = "24 hours poore ho gaye! Dobara password dalein.";
         return;
       }
