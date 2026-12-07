@@ -98,5 +98,10 @@
     "name": "Discovery Hd",
     "logo": "https://img.media.jio.com/tvpimages/67/36/304072_1765355351193_l_medium.jpg",
     "url": "https://dtvworld.in/live-tv/channel/discovery-hd-hindi/304072"
+  },
+  {
+    "name": "Colors Tv",
+    "logo": "https://img.media.jio.com/imagespublic/58/36/301543_1696231657740_l_medium.jpg",
+    "url": "https://da86m1sqpm3o0.cloudfront.net/28072023/smil:colorsme.smil/playlist.m3u8"
   }
 ]
