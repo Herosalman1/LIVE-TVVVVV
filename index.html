@@ -76,7 +76,7 @@
       transition: none !important;
     }
 
-    /* Fullscreen layout for desktop and mobile edge-to-edge display */
+    /* Fullscreen: PC par normal fullscreen; Mobile par front camera notch/cutout ke upar tak edge-to-edge */
     html.is-fullscreen,
     html.is-fullscreen body {
       position: fixed !important;
@@ -190,6 +190,7 @@
         background: #000 !important;
       }
 
+      /* Jab JW Player / iframe khud fullscreen me jaye to normal centered fit rakhein */
       .player-stage iframe:fullscreen,
       .player-stage iframe:-webkit-full-screen,
       .player-stage iframe:-moz-full-screen,
@@ -232,7 +233,7 @@
       }
     }
 
-    /* Fixed 1280x720 virtual stage */
+    /* Fixed 1280x720 virtual stage so browser zoom never changes player framing */
     .player-stage {
       position: absolute;
       top: 0;
@@ -244,7 +245,7 @@
       background: #000;
     }
 
-    /* Keep iframe hidden/black until audio or active video playback is confirmed */
+    /* DTV World exact crop/zoom so white outer page never shows on mobile or PC */
     .player-stage iframe {
       position: absolute;
       top: 0;
@@ -253,23 +254,13 @@
       height: 720px;
       border: 0;
       display: none;
-      opacity: 0;
-      visibility: hidden;
-      pointer-events: none;
       background: #000;
       transform-origin: center top;
       transform: translate(0px, -96px) scale(1.162);
-      transition: opacity 0.18s ease;
     }
-    .player-stage iframe.show {
-      display: block;
-    }
-    .player-stage iframe.show.stream-live {
-      opacity: 1;
-      visibility: visible;
-      pointer-events: auto;
-    }
+    .player-stage iframe.show { display: block; }
 
+    /* Mobile Fullscreen: original 16:9 size ke saath screen ke beech me clean center fit */
     @media (max-width: 899px) {
       html.is-fullscreen .player-box .player-stage,
       .player-box:fullscreen .player-stage,
@@ -296,35 +287,31 @@
       }
     }
 
+    /* Other non-DTV iframe URLs: normal un-zoomed 1280x720 size */
     .player-box.is-other-stream .player-stage iframe {
       transform-origin: center center;
       transform: translate(0px, 0px) scale(1);
     }
 
+    /* Direct HLS (.m3u8) / video stream: normal full 16:9 size inside player-box */
     .hls-video {
       position: absolute;
       inset: 0;
       width: 100%;
       height: 100%;
       display: none;
-      opacity: 0;
-      visibility: hidden;
       object-fit: contain;
       background: #000;
       z-index: 2;
-      transition: opacity 0.18s ease;
     }
     .hls-video.show {
       display: block;
-    }
-    .hls-video.show.stream-live {
-      opacity: 1;
-      visibility: visible;
     }
     .player-box.is-hls-stream .player-stage {
       display: none;
     }
 
+    /* Invisible left & right double-tap/click zones for edge-to-edge fullscreen */
     .side-dblclick-zone {
       position: absolute;
       top: 0;
@@ -338,6 +325,7 @@
     .side-dblclick-zone.left { left: 0; }
     .side-dblclick-zone.right { right: 0; }
 
+    /* YouTube-style live pinch zoom indicator badge in center of screen */
     .zoom-hud-badge {
       position: absolute;
       top: 50%;
@@ -366,7 +354,7 @@
       position: absolute;
       inset: 0;
       background: #000;
-      display: none;
+      display: flex;
       align-items: center;
       justify-content: center;
       font-size: 14px;
@@ -376,8 +364,9 @@
       z-index: 5;
       pointer-events: none;
     }
-    .wait-overlay.show { display: flex; }
+    .wait-overlay.hide { display: none; }
 
+    /* Dead stream / 404 screen state */
     .dead-stream-overlay {
       position: absolute;
       inset: 0;
@@ -888,8 +877,8 @@
     let streamHealthInterval = null;
     let hlsInstance = null;
     let activeSessionToken = 0;
-    let streamHasSoundOrPlay = false;
 
+    // Two-finger pinch-to-zoom & pan state (starts at normal 0.00x centered in Fullscreen, user can pinch-zoom freely)
     const DEFAULT_FS_PINCH_SCALE = 1;
     let pinchScale = 1;
     let pinchTx = 0;
@@ -944,34 +933,11 @@
       return /dtvworld\.in/i.test(String(urlStr || ""));
     }
 
-    // Keep screen hidden/black until audio or active playback is confirmed
-    function hideStreamScreenUntilReady() {
-      streamHasSoundOrPlay = false;
-      frameEl.classList.remove("stream-live");
-      videoEl.classList.remove("stream-live");
-    }
-
-    // Reveal screen only once background sound/volume or active playback is detected
-    function revealStreamScreen() {
-      if (deadStreamEl && deadStreamEl.classList.contains("show")) return;
-      streamHasSoundOrPlay = true;
-      clearTimeout(waitHideTimer);
-      clearTimeout(streamWatchdogTimer);
-      waitEl.classList.remove("show");
-      if (playerBoxEl.classList.contains("is-hls-stream")) {
-        videoEl.classList.add("stream-live");
-        frameEl.classList.remove("stream-live");
-      } else {
-        frameEl.classList.add("stream-live");
-        videoEl.classList.remove("stream-live");
-      }
-    }
-
     function hasNonVideoErrorText(text) {
       return /channel\s*not\s*available|not\s*available\s*and\s*its\s*id|404\s*not\s*found|page\s*not\s*found|stream\s*not\s*found|streaming\s*error\s*404|browse\s*all\s*channels/i.test(String(text || ""));
     }
 
-    function checkIframeAudioOrVideo(sessionId) {
+    function checkIframeVideoState(sessionId) {
       if (sessionId !== activeSessionToken) return "pending";
       try {
         const doc = frameEl.contentDocument;
@@ -983,19 +949,19 @@
           return "error404";
         }
 
-        const mediaEls = Array.from(doc.querySelectorAll("video, audio"));
-        const hasAudibleOrPlaying = mediaEls.some(el => {
-          const hasMedia = Boolean(el.currentSrc || el.src || el.querySelector("source"));
-          const playing = !el.paused && !el.ended && el.readyState >= 2;
-          const hasVolume = !el.muted && (typeof el.volume !== "number" || el.volume > 0);
-          return hasMedia && playing && hasVolume;
+        const vids = Array.from(doc.querySelectorAll("video"));
+        const activeVid = vids.find(v => {
+          const hasMedia = Boolean(v.currentSrc || v.src || v.querySelector("source"));
+          const playing = !v.paused && !v.ended && v.readyState >= 2;
+          const framed = (v.videoWidth > 0 && v.videoHeight > 0) || v.currentTime > 0;
+          return hasMedia && (playing || framed);
         });
 
-        if (hasAudibleOrPlaying) {
-          return "live";
+        if (activeVid) {
+          return "playing";
         }
 
-        if (text.length > 0 && mediaEls.length === 0) {
+        if (text.length > 0 && vids.length === 0) {
           return "error404";
         }
       } catch (_) {
@@ -1003,23 +969,6 @@
       }
       return "pending";
     }
-
-    window.addEventListener("message", function (event) {
-      if (!event || event.data === undefined || event.data === null) return;
-      try {
-        const raw = typeof event.data === "string" ? event.data : JSON.stringify(event.data);
-        if (/channel\s*not\s*available|404\s*not\s*found|stream\s*not\s*found/i.test(raw)) {
-          triggerDeadStreamState({
-            codeText: "STREAMING ERROR 404",
-            subText: "Channel Not Available"
-          });
-          return;
-        }
-        if (/playing|play|timeupdate|volumechange|audio|sound|unmute|ready/i.test(raw)) {
-          revealStreamScreen();
-        }
-      } catch (_) {}
-    });
 
     function clearStreamFailureState() {
       clearTimeout(streamWatchdogTimer);
@@ -1035,14 +984,10 @@
       const codeText = options.codeText || "STREAMING ERROR 404";
       const subText = options.subText || "Channel Not Available";
 
-      streamHasSoundOrPlay = false;
-      frameEl.classList.remove("stream-live");
-      videoEl.classList.remove("stream-live");
-
       clearTimeout(waitHideTimer);
       clearTimeout(streamWatchdogTimer);
       clearInterval(streamHealthInterval);
-      waitEl.classList.remove("show");
+      waitEl.classList.add("hide");
 
       if (deadStreamErrorTextEl) deadStreamErrorTextEl.textContent = codeText;
       if (deadStreamSubTextEl) deadStreamSubTextEl.textContent = subText;
@@ -1095,7 +1040,6 @@
       }
       videoEl.onplaying = null;
       videoEl.oncanplay = null;
-      videoEl.onvolumechange = null;
       videoEl.ontimeupdate = null;
       videoEl.onerror = null;
       videoEl.onstalled = null;
@@ -1108,39 +1052,34 @@
     function loadHlsOrVideo(urlStr, sessionId) {
       destroyHls();
       clearStreamFailureState();
-      hideStreamScreenUntilReady();
       playerBoxEl.classList.remove("is-other-stream");
       playerBoxEl.classList.add("is-hls-stream");
       frameEl.classList.remove("show");
       frameEl.src = "about:blank";
 
       videoEl.classList.add("show");
-      waitEl.classList.add("show");
 
       let lastCurrentTime = 0;
       let lastProgressTime = Date.now();
       let videoStarted = false;
 
-      const checkVideoVolumeAndReveal = () => {
+      const onReady = () => {
         if (sessionId !== activeSessionToken) return;
-        const hasSound = !videoEl.muted && videoEl.volume > 0;
-        const activelyPlaying = !videoEl.paused && !videoEl.ended && videoEl.readyState >= 2 && videoEl.currentTime > 0;
-        if (hasSound || activelyPlaying) {
-          videoStarted = true;
-          lastProgressTime = Date.now();
-          revealStreamScreen();
-        }
+        videoStarted = true;
+        lastProgressTime = Date.now();
+        clearTimeout(waitHideTimer);
+        clearTimeout(streamWatchdogTimer);
+        waitEl.classList.add("hide");
       };
 
-      videoEl.onplaying = checkVideoVolumeAndReveal;
-      videoEl.oncanplay = checkVideoVolumeAndReveal;
-      videoEl.onvolumechange = checkVideoVolumeAndReveal;
+      videoEl.onplaying = onReady;
+      videoEl.oncanplay = onReady;
       videoEl.ontimeupdate = () => {
         if (sessionId !== activeSessionToken) return;
         if (!videoEl.paused && videoEl.readyState >= 2) {
           videoStarted = true;
           lastProgressTime = Date.now();
-          revealStreamScreen();
+          waitEl.classList.add("hide");
         }
       };
 
@@ -1180,14 +1119,14 @@
           lastCurrentTime = videoEl.currentTime;
           lastProgressTime = Date.now();
           videoStarted = true;
-          revealStreamScreen();
+          waitEl.classList.add("hide");
         } else if (videoStarted && !videoEl.paused && Date.now() - lastProgressTime > 12000) {
           triggerDeadStreamState({
             codeText: "STREAMING ERROR 404",
             subText: "Stream dead in background"
           });
         }
-      }, 1000);
+      }, 2500);
 
       probeStreamUrlInBackground(urlStr, sessionId);
 
@@ -1202,7 +1141,7 @@
         hlsInstance.attachMedia(videoEl);
         hlsInstance.on(window.Hls.Events.MANIFEST_PARSED, () => {
           if (sessionId !== activeSessionToken) return;
-          videoEl.play().then(checkVideoVolumeAndReveal).catch(() => {});
+          videoEl.play().catch(() => {});
         });
         hlsInstance.on(window.Hls.Events.ERROR, (_event, data) => {
           if (sessionId !== activeSessionToken) return;
@@ -1215,12 +1154,18 @@
         });
       } else {
         videoEl.src = urlStr;
-        videoEl.play().then(checkVideoVolumeAndReveal).catch(() => {});
+        videoEl.play().catch(() => {});
       }
+
+      waitHideTimer = setTimeout(() => {
+        if (sessionId === activeSessionToken) {
+          waitEl.classList.add("hide");
+        }
+      }, 2500);
 
       streamWatchdogTimer = setTimeout(() => {
         if (sessionId !== activeSessionToken) return;
-        if (!streamHasSoundOrPlay && (!videoStarted || videoEl.readyState < 2)) {
+        if (!videoStarted && (videoEl.readyState < 2 || videoEl.networkState === HTMLMediaElement.NETWORK_NO_SOURCE)) {
           triggerDeadStreamState({
             codeText: "STREAMING ERROR 404",
             subText: "Channel Not Available"
@@ -1236,12 +1181,10 @@
       }
       destroyHls();
       clearStreamFailureState();
-      hideStreamScreenUntilReady();
       playerBoxEl.classList.remove("is-hls-stream");
       const isOther = Boolean(urlStr) && !isDtvWorldUrl(urlStr);
       playerBoxEl.classList.toggle("is-other-stream", isOther);
       frameEl.classList.add("show");
-      waitEl.classList.add("show");
       frameEl.src = urlStr;
 
       if (!urlStr || /^about:blank$/i.test(urlStr)) {
@@ -1256,26 +1199,14 @@
 
       streamHealthInterval = setInterval(() => {
         if (sessionId !== activeSessionToken) return;
-        const state = checkIframeAudioOrVideo(sessionId);
+        const state = checkIframeVideoState(sessionId);
         if (state === "error404") {
           triggerDeadStreamState({
             codeText: "STREAMING ERROR 404",
             subText: "Channel Not Available"
           });
-        } else if (state === "live") {
-          revealStreamScreen();
         }
-      }, 600);
-
-      streamWatchdogTimer = setTimeout(() => {
-        if (sessionId !== activeSessionToken) return;
-        if (!streamHasSoundOrPlay) {
-          triggerDeadStreamState({
-            codeText: "STREAMING ERROR 404",
-            subText: "Channel Not Available"
-          });
-        }
-      }, 9000);
+      }, 1000);
     }
 
     function switchPopupCategory(mode) {
@@ -1456,6 +1387,7 @@
     let panStartTouch = null;
     let panStartOffset = { x: 0, y: 0 };
 
+    /* Fullscreen mein YouTube-style 2-finger pinch-to-zoom & pan allow karein, normal view locked rakhein */
     if (playerBoxEl) {
       playerBoxEl.addEventListener("touchstart", function (e) {
         if (!isInFullscreenMode()) return;
@@ -1600,6 +1532,7 @@
       }
     }
 
+    // Agar inner video/iframe fullscreen jaye to parent playerBox ko edge-to-edge fullscreen karo taaki camera cutout cover ho
     function handleFullscreenStateChange() {
       const fsEl =
         document.fullscreenElement ||
@@ -1608,6 +1541,7 @@
         document.msFullscreenElement;
       const isFs = Boolean(fsEl);
 
+      // Jab JW Player / iframe khud fullscreen me jaye to turant parent playerBox ko edge-to-edge fullscreen me shift karo
       if (isFs && fsEl !== playerBoxEl && playerBoxEl.contains(fsEl) && playerBoxEl.requestFullscreen) {
         requestEdgeToEdgeFullscreen(playerBoxEl);
       }
@@ -1642,6 +1576,7 @@
       }
     }
 
+    // Direct <video> fullscreen par bhi parent playerBox ko hi edge-to-edge fullscreen me bhejein
     if (videoEl) {
       videoEl.addEventListener("webkitbeginfullscreen", function (e) {
         e.preventDefault();
@@ -1835,23 +1770,27 @@
 
       clearTimeout(waitHideTimer);
       clearStreamFailureState();
-      hideStreamScreenUntilReady();
-      waitEl.classList.add("show");
+      waitEl.classList.remove("hide");
       applyStreamPlayerMode(ch.url, sessionId);
       syncPlayerStageScale();
 
       if (!isHlsOrVideoUrl(ch.url)) {
         frameEl.onload = function () {
           if (sessionId !== activeSessionToken) return;
-          const state = checkIframeAudioOrVideo(sessionId);
+          const state = checkIframeVideoState(sessionId);
           if (state === "error404") {
             triggerDeadStreamState({
               codeText: "STREAMING ERROR 404",
               subText: "Channel Not Available"
             });
-          } else {
-            revealStreamScreen();
+            return;
           }
+          clearTimeout(waitHideTimer);
+          waitHideTimer = setTimeout(() => {
+            if (sessionId === activeSessionToken) {
+              waitEl.classList.add("hide");
+            }
+          }, 700);
         };
         frameEl.onerror = function () {
           if (sessionId !== activeSessionToken) return;
@@ -1861,6 +1800,12 @@
           });
         };
       }
+
+      waitHideTimer = setTimeout(() => {
+        if (sessionId === activeSessionToken) {
+          waitEl.classList.add("hide");
+        }
+      }, 2500);
     }
 
     async function loadToolsJson() {
