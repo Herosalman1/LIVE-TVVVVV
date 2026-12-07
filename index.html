@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <title>Live Tv Streaming..</title>
   <link rel="icon" type="image/png" href="https://crystalpng.com/wp-content/uploads/2025/10/Jio-TV-Logo-1024x1024.png" />
   <link rel="shortcut icon" type="image/png" href="https://crystalpng.com/wp-content/uploads/2025/10/Jio-TV-Logo-1024x1024.png" />
@@ -67,7 +67,48 @@
       border: 1px solid rgba(255, 255, 255, 0.1);
     }
 
-    /* Fixed 1280x720 virtual stage so browser zoom never changes player framing */
+    /* Fullscreen edge-to-edge including mobile front camera / notch area */
+    .player-box:fullscreen,
+    .player-box:-webkit-full-screen {
+      position: fixed !important;
+      inset: 0 !important;
+      width: 100vw !important;
+      height: 100vh !important;
+      height: 100dvh !important;
+      max-width: none !important;
+      max-height: none !important;
+      aspect-ratio: auto !important;
+      border-radius: 0 !important;
+      border: 0 !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      z-index: 99999 !important;
+      background: #000 !important;
+    }
+
+    .player-box:fullscreen .player-stage,
+    .player-box:-webkit-full-screen .player-stage {
+      width: 100% !important;
+      height: 100% !important;
+      transform: none !important;
+    }
+
+    .player-box:fullscreen .player-stage iframe,
+    .player-box:-webkit-full-screen .player-stage iframe {
+      position: fixed !important;
+      top: 0 !important;
+      left: 0 !important;
+      width: 100vw !important;
+      height: 100vh !important;
+      height: 100dvh !important;
+      max-width: none !important;
+      max-height: none !important;
+      transform: none !important;
+      border: 0 !important;
+      background: #000 !important;
+    }
+
+    /* Fixed 1280x720 virtual stage in normal view so browser zoom never changes player framing */
     .player-stage {
       position: absolute;
       top: 0;
@@ -602,6 +643,11 @@
     const chUrlInputEl = document.getElementById("chUrlInput");
     const saveStatusNoteEl = document.getElementById("saveStatusNote");
 
+    function isPlayerFullscreen() {
+      const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+      return fsEl === playerBoxEl;
+    }
+
     function switchPopupCategory(mode) {
       const isList = mode === "list";
       tabLiveTvUrlBtn.classList.toggle("active", !isList);
@@ -669,6 +715,10 @@
     }
 
     function syncPlayerStageScale() {
+      if (isPlayerFullscreen()) {
+        playerStageEl.style.transform = "none";
+        return;
+      }
       const boxW = playerBoxEl.clientWidth;
       if (!boxW) return;
       const scale = (boxW / 1280) + 0.002;
@@ -711,12 +761,15 @@
       } catch (_) {}
     }
 
-    document.addEventListener("fullscreenchange", function () {
+    function handleFullscreenChange() {
       syncPlayerStageScale();
-      if (document.fullscreenElement) {
+      if (isPlayerFullscreen()) {
         tryLockLandscape();
       }
-    });
+    }
+
+    document.addEventListener("fullscreenchange", handleFullscreenChange);
+    document.addEventListener("webkitfullscreenchange", handleFullscreenChange);
 
     function toTitleCase(str) {
       return String(str || "")
