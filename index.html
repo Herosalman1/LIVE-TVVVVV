@@ -1823,15 +1823,41 @@
     }
 
     function openDeleteConfirmModal(idx) {
-      const ch = channels[idx];
-      if (!ch) return;
-      pendingDeleteIndex = idx;
-      confirmChannelNameEl.textContent = toTitleCase(ch.name);
-      lockCardEl.style.display = "none";
-      addCardEl.style.display = "none";
-      confirmDeleteCardEl.style.display = "flex";
-      modalEl.style.display = "flex";
-      modalEl.classList.add("open");
+      deleteChannelImmediately(idx);
+    }
+
+    function deleteChannelImmediately(idx) {
+      if (idx < 0 || idx >= channels.length) return;
+
+      const previousChannels = channels.slice();
+      const previousCurrentIndex = currentIndex;
+
+      channels.splice(idx, 1);
+
+      let nextSelectIdx = -1;
+      if (channels.length > 0) {
+        nextSelectIdx = Math.min(idx, channels.length - 1);
+      }
+
+      if (nextSelectIdx >= 0) {
+        playCh(nextSelectIdx);
+      } else {
+        currentIndex = -1;
+        renderGrid();
+      }
+
+      showChannelDeleteDoneToast();
+      if (!paneViewListEl.classList.contains("hidden")) {
+        renderManageList(channelSearchInputEl ? channelSearchInputEl.value : "");
+      }
+
+      setTimeout(() => {
+        saveToolsJsonToRepo(JSON.stringify(channels, null, 2)).catch(() => {
+          channels = previousChannels;
+          currentIndex = previousCurrentIndex;
+          renderGrid();
+        });
+      }, 0);
     }
 
     function handleLogoDoubleTrigger(idx) {
@@ -1839,7 +1865,7 @@
       if (!isUnlockedFor24Hours()) {
         showPasswordModal("delete", idx);
       } else {
-        openDeleteConfirmModal(idx);
+        deleteChannelImmediately(idx);
       }
     }
 
@@ -1949,8 +1975,11 @@
         lockCardEl.style.display = "none";
 
         if (postUnlockAction === "delete" && pendingDeleteIndex >= 0 && pendingDeleteIndex < channels.length) {
+          const idxToDelete = pendingDeleteIndex;
           postUnlockAction = "add";
-          openDeleteConfirmModal(pendingDeleteIndex);
+          pendingDeleteIndex = -1;
+          closeCenterModal();
+          deleteChannelImmediately(idxToDelete);
         } else {
           postUnlockAction = "add";
           addCardEl.style.display = "flex";
