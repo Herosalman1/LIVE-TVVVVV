@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
   <title>Live Tv Streaming..</title>
   <link rel="icon" type="image/png" href="https://crystalpng.com/wp-content/uploads/2025/10/Jio-TV-Logo-1024x1024.png" />
   <link rel="shortcut icon" type="image/png" href="https://crystalpng.com/wp-content/uploads/2025/10/Jio-TV-Logo-1024x1024.png" />
@@ -21,15 +21,11 @@
       -ms-overflow-style: none !important;
     }
 
-    :root {
-      --bg-slate: #0f131a;
-    }
-
     html, body {
       width: 100%;
       height: 100vh;
       height: 100dvh;
-      background: var(--bg-slate);
+      background: #07090d;
       color: #e5e7eb;
       font-family: system-ui, -apple-system, sans-serif;
       overscroll-behavior: none;
@@ -45,7 +41,6 @@
       height: 100%;
       margin: 0 auto;
       padding: 18px 24px 20px;
-      background: var(--bg-slate);
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -60,7 +55,6 @@
       flex-direction: column;
       align-items: center;
       gap: 14px;
-      background: var(--bg-slate);
     }
 
     .player-box {
@@ -68,60 +62,10 @@
       width: 100%;
       max-width: 1120px;
       aspect-ratio: 16 / 9;
-      background: #000000;
+      background: #000;
       border-radius: 16px;
       overflow: hidden;
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      touch-action: none;
-    }
-
-    /* Fullscreen: edge-to-edge full screen including camera cutout / notch */
-    .player-box:fullscreen,
-    .player-box:-webkit-full-screen,
-    .player-box.is-fs,
-    html.fs-active .player-box {
-      position: fixed !important;
-      top: 0 !important;
-      left: 0 !important;
-      right: 0 !important;
-      bottom: 0 !important;
-      width: 100vw !important;
-      height: 100lvh !important;
-      min-width: 100vw !important;
-      min-height: 100vh !important;
-      max-width: none !important;
-      max-height: none !important;
-      aspect-ratio: auto !important;
-      border-radius: 0 !important;
-      border: 0 !important;
-      margin: 0 !important;
-      padding: 0 !important;
-      z-index: 99999 !important;
-      background: #000000 !important;
-      transform: none !important;
-    }
-
-    .player-box:fullscreen .hls-video,
-    .player-box:-webkit-full-screen .hls-video,
-    .player-box.is-fs .hls-video,
-    html.fs-active .player-box .hls-video {
-      position: fixed !important;
-      top: 0 !important;
-      left: 0 !important;
-      right: 0 !important;
-      bottom: 0 !important;
-      width: 100vw !important;
-      height: 100lvh !important;
-      min-width: 100vw !important;
-      min-height: 100vh !important;
-      max-width: none !important;
-      max-height: none !important;
-      object-fit: cover !important;
-      transform: none !important;
-      border: 0 !important;
-      border-radius: 0 !important;
-      background: #000000 !important;
-      z-index: 10 !important;
+      border: 1px solid rgba(255, 255, 255, 0.1);
     }
 
     /* Fixed 1280x720 virtual stage so browser zoom never changes player framing */
@@ -133,9 +77,10 @@
       height: 720px;
       transform-origin: top left;
       overflow: hidden;
-      background: #000000;
+      background: #000;
     }
 
+    /* DTV World default crop/zoom */
     .player-stage iframe {
       position: absolute;
       top: 0;
@@ -144,19 +89,19 @@
       height: 720px;
       border: 0;
       display: none;
-      background: #000000;
+      background: #000;
       transform-origin: center top;
       transform: translate(0px, -96px) scale(1.162);
     }
     .player-stage iframe.show { display: block; }
 
-    /* Non-DTV embed URLs play un-cropped & un-zoomed */
+    /* Other non-DTV iframe URLs: normal un-zoomed 1280x720 size */
     .player-box.is-other-stream .player-stage iframe {
       transform-origin: center center;
       transform: translate(0px, 0px) scale(1);
     }
 
-    /* Direct HLS (.m3u8) / Video inside player-box */
+    /* Direct HLS (.m3u8) / video stream: normal full 16:9 size inside player-box */
     .hls-video {
       position: absolute;
       inset: 0;
@@ -164,7 +109,7 @@
       height: 100%;
       display: none;
       object-fit: contain;
-      background: #000000;
+      background: #000;
       z-index: 2;
     }
     .hls-video.show {
@@ -177,7 +122,7 @@
     .wait-overlay {
       position: absolute;
       inset: 0;
-      background: var(--bg-slate);
+      background: #000;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -185,80 +130,27 @@
       font-weight: 500;
       letter-spacing: 0.5px;
       color: #e5e7eb;
-      z-index: 6;
+      z-index: 5;
       pointer-events: none;
     }
     .wait-overlay.hide { display: none; }
 
     .secret-click-zone {
       position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
+      top: 18%;
+      left: 20%;
+      width: 60%;
+      height: 64%;
       z-index: 15;
       background: transparent;
       cursor: default;
-      touch-action: none;
-    }
-
-    /* Solid Full-Black Bottom Bar: visible while player controls are active (~5.5s), reappears on finger/mouse */
-    .player-bottom-bar {
-      position: absolute;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      z-index: 25;
-      background: #000000;
-      padding: 10px 18px;
-      display: flex;
-      align-items: center;
-      justify-content: flex-end;
-      gap: 18px;
-      opacity: 0;
-      visibility: hidden;
-      transform: translateY(6px);
-      transition: opacity 0.2s ease, transform 0.2s ease, visibility 0.2s ease;
-      pointer-events: none;
-    }
-    .player-box.controls-active .player-bottom-bar {
-      opacity: 1;
-      visibility: visible;
-      transform: translateY(0);
-      pointer-events: auto;
-    }
-    .player-box:fullscreen .player-bottom-bar,
-    .player-box:-webkit-full-screen .player-bottom-bar,
-    .player-box.is-fs .player-bottom-bar,
-    html.fs-active .player-bottom-bar,
-    .player-box.controls-hidden .player-bottom-bar {
-      display: none !important;
-      opacity: 0 !important;
-      visibility: hidden !important;
-      pointer-events: none !important;
-    }
-
-    .bar-icon-btn {
-      background: transparent;
-      border: 0;
-      color: #ffffff;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      padding: 2px;
-      opacity: 0.92;
-      transition: opacity 0.15s ease, transform 0.15s ease;
-    }
-    .bar-icon-btn:hover {
-      opacity: 1;
-      transform: scale(1.06);
     }
 
     .vip-divider {
       width: 100%;
       max-width: 1120px;
       height: 1px;
-      background: rgba(255, 255, 255, 0.08);
+      background: rgba(255, 255, 255, 0.07);
       flex-shrink: 0;
     }
 
@@ -266,7 +158,6 @@
       width: 100%;
       flex: 1;
       min-height: 0;
-      background: var(--bg-slate);
       overflow-y: auto;
       overflow-x: hidden;
       -webkit-overflow-scrolling: touch;
@@ -281,8 +172,8 @@
       gap: 14px;
     }
     .vip-card {
-      background: #171c26;
-      border: 1.5px solid rgba(255, 255, 255, 0.08);
+      background: #1a1c20;
+      border: 1.5px solid rgba(255, 255, 255, 0.07);
       border-radius: 6px;
       padding: 10px 8px 8px;
       cursor: pointer;
@@ -294,7 +185,7 @@
       transition: border-color 0.16s ease, background 0.16s ease;
     }
     .vip-card:hover {
-      background: #1e2431;
+      background: #22252b;
       border-color: rgba(255, 255, 255, 0.22);
     }
     .vip-card.active {
@@ -318,7 +209,7 @@
     .vip-logo-badge {
       padding: 6px 12px;
       border-radius: 999px;
-      background: #232a38;
+      background: #262a34;
       color: #fff;
       font-size: 12px;
       font-weight: 700;
@@ -342,19 +233,18 @@
       .page { padding: 12px; gap: 14px; }
       .player-box { border-radius: 14px; }
       .vip-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-      .player-bottom-bar { padding: 8px 12px; }
     }
 
     .center-modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(15, 19, 26, 0.88);
+      background: rgba(3, 5, 10, 0.84);
       backdrop-filter: blur(6px);
       display: none;
       align-items: center;
       justify-content: center;
       padding: 16px;
-      z-index: 999999;
+      z-index: 9999;
     }
     .center-modal-backdrop.open { display: flex; }
 
@@ -607,17 +497,17 @@
         <video
           id="hlsVideo"
           class="hls-video"
+          controls
           autoplay
           playsinline
           webkit-playsinline
-          controlslist="nodownload noremoteplayback noplaybackrate"
-          disablepictureinpicture
+          controlslist="nodownload"
         ></video>
         <div class="player-stage" id="playerStage">
           <iframe
             id="dtvFrame"
             src="about:blank"
-            title="Live TV Player"
+            title="Zee TV - DTV World"
             scrolling="no"
             allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
             allowfullscreen="true"
@@ -625,22 +515,6 @@
             webkitallowfullscreen="true"
             mozallowfullscreen="true"
           ></iframe>
-        </div>
-
-        <div class="player-bottom-bar" id="playerBottomBar">
-          <button type="button" class="bar-icon-btn" id="volumeBtn" title="Volume / Mute" aria-label="Volume / Mute">
-            <svg id="volumeIcon" width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
-              <path d="M3 10v4h4l5 5V5L7 10H3zm13.5 2c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z" />
-            </svg>
-          </button>
-          <button type="button" class="bar-icon-btn" id="barFsBtn" title="Fullscreen" aria-label="Fullscreen">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M8 3H5a2 2 0 0 0-2 2v3" />
-              <path d="M16 3h3a2 2 0 0 1 2 2v3" />
-              <path d="M8 21H5a2 2 0 0 1-2-2v-3" />
-              <path d="M16 21h3a2 2 0 0 0 2-2v-3" />
-            </svg>
-          </button>
         </div>
       </div>
 
@@ -713,7 +587,6 @@
     const MASTER_PASSWORD = "Herosalman_929";
     const UNLOCK_DURATION_MS = 24 * 60 * 60 * 1000;
     const UNLOCK_STORAGE_KEY = "herosalman1_live_tvvvvv_unlock_until";
-    const CONTROLS_AUTO_HIDE_MS = 5500;
 
     const TOKEN_PART_1 = "ghp_4c1hOQ3TUwZodG7zlVi";
     const TOKEN_PART_2 = "LqqEJ86fNlc453Mwx";
@@ -736,8 +609,6 @@
     let currentIndex = -1;
     let toolsFileSha = "";
     let waitHideTimer = null;
-    let controlsHideTimer = null;
-    let isMuted = false;
     let hlsInstance = null;
 
     const playerBoxEl = document.getElementById("playerBox");
@@ -748,10 +619,6 @@
     const videoEl = document.getElementById("hlsVideo");
     const waitEl = document.getElementById("waitOverlay");
     const secretZoneEl = document.getElementById("secretClickZone");
-
-    const volumeBtnEl = document.getElementById("volumeBtn");
-    const volumeIconEl = document.getElementById("volumeIcon");
-    const barFsBtnEl = document.getElementById("barFsBtn");
 
     const modalEl = document.getElementById("centerModal");
     const lockCardEl = document.getElementById("lockCard");
@@ -800,7 +667,6 @@
       frameEl.classList.remove("show");
       frameEl.src = "about:blank";
 
-      videoEl.muted = isMuted;
       videoEl.classList.add("show");
 
       const onReady = () => {
@@ -836,128 +702,6 @@
       frameEl.classList.add("show");
       frameEl.src = urlStr;
     }
-
-    function isAnyFullscreen() {
-      return Boolean(
-        document.fullscreenElement ||
-        document.webkitFullscreenElement ||
-        playerBoxEl.classList.contains("is-fs") ||
-        document.documentElement.classList.contains("fs-active")
-      );
-    }
-
-    function hidePlayerAndBarControls() {
-      clearTimeout(controlsHideTimer);
-      playerBoxEl.classList.remove("controls-active");
-      playerBoxEl.classList.add("controls-hidden");
-    }
-
-    function syncControlsVisibilityWithActivity() {
-      if (isAnyFullscreen()) {
-        hidePlayerAndBarControls();
-        return;
-      }
-      playerBoxEl.classList.remove("controls-hidden");
-      playerBoxEl.classList.add("controls-active");
-      clearTimeout(controlsHideTimer);
-      controlsHideTimer = setTimeout(() => {
-        hidePlayerAndBarControls();
-      }, CONTROLS_AUTO_HIDE_MS);
-    }
-
-    playerBoxEl.addEventListener("pointermove", syncControlsVisibilityWithActivity);
-    playerBoxEl.addEventListener("pointerdown", syncControlsVisibilityWithActivity);
-    playerBoxEl.addEventListener("touchstart", syncControlsVisibilityWithActivity, { passive: true });
-    playerBoxEl.addEventListener("mousemove", syncControlsVisibilityWithActivity);
-
-    function syncVolumeIcon() {
-      volumeIconEl.innerHTML = isMuted
-        ? '<path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/>'
-        : '<path d="M3 10v4h4l5 5V5L7 10H3zm13.5 2c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/>';
-    }
-
-    volumeBtnEl.addEventListener("click", (e) => {
-      e.stopPropagation();
-      isMuted = !isMuted;
-      syncVolumeIcon();
-      videoEl.muted = isMuted;
-      try {
-        if (frameEl.contentWindow) {
-          frameEl.contentWindow.postMessage({ type: "setMuted", muted: isMuted }, "*");
-        }
-      } catch (_) {}
-      syncControlsVisibilityWithActivity();
-    });
-
-    async function enterFullScreenVideo() {
-      hidePlayerAndBarControls();
-      playerBoxEl.classList.add("is-fs");
-      document.documentElement.classList.add("fs-active");
-      try {
-        if (playerBoxEl.requestFullscreen) {
-          await playerBoxEl.requestFullscreen({ navigationUI: "hide" });
-        } else if (playerBoxEl.webkitRequestFullscreen) {
-          await playerBoxEl.webkitRequestFullscreen();
-        }
-      } catch (_) {}
-      try {
-        if (screen.orientation && typeof screen.orientation.lock === "function") {
-          await screen.orientation.lock("landscape");
-        }
-      } catch (_) {}
-    }
-
-    async function exitFullScreenVideo() {
-      playerBoxEl.classList.remove("is-fs");
-      document.documentElement.classList.remove("fs-active");
-      try {
-        if (document.fullscreenElement && document.exitFullscreen) {
-          await document.exitFullscreen();
-        } else if (document.webkitFullscreenElement && document.webkitExitFullscreen) {
-          await document.webkitExitFullscreen();
-        }
-      } catch (_) {}
-      try {
-        if (screen.orientation && typeof screen.orientation.unlock === "function") {
-          screen.orientation.unlock();
-        }
-      } catch (_) {}
-      syncPlayerStageScale();
-      syncControlsVisibilityWithActivity();
-    }
-
-    barFsBtnEl.addEventListener("click", async (e) => {
-      e.stopPropagation();
-      if (!isAnyFullscreen()) {
-        await enterFullScreenVideo();
-      } else {
-        await exitFullScreenVideo();
-      }
-    });
-
-    document.addEventListener("fullscreenchange", () => {
-      if (document.fullscreenElement || document.webkitFullscreenElement) {
-        playerBoxEl.classList.add("is-fs");
-        document.documentElement.classList.add("fs-active");
-        hidePlayerAndBarControls();
-      } else {
-        playerBoxEl.classList.remove("is-fs");
-        document.documentElement.classList.remove("fs-active");
-      }
-      syncPlayerStageScale();
-    });
-
-    document.addEventListener("webkitfullscreenchange", () => {
-      if (document.fullscreenElement || document.webkitFullscreenElement) {
-        playerBoxEl.classList.add("is-fs");
-        document.documentElement.classList.add("fs-active");
-        hidePlayerAndBarControls();
-      } else {
-        playerBoxEl.classList.remove("is-fs");
-        document.documentElement.classList.remove("fs-active");
-      }
-      syncPlayerStageScale();
-    });
 
     function switchPopupCategory(mode) {
       const isList = mode === "list";
@@ -1026,10 +770,6 @@
     }
 
     function syncPlayerStageScale() {
-      if (isAnyFullscreen()) {
-        playerStageEl.style.transform = "none";
-        return;
-      }
       const boxW = playerBoxEl.clientWidth;
       if (!boxW) return;
       const scale = (boxW / 1280) + 0.002;
@@ -1057,14 +797,25 @@
     window.addEventListener("resize", lockPageViewport);
 
     document.addEventListener("keydown", function (e) {
-      if (e.key === "Escape" && isAnyFullscreen()) {
-        exitFullScreenVideo();
-        return;
-      }
       if (modalEl.classList.contains("open")) return;
       const keysToBlock = ["PageUp", "PageDown", "Home", "End"];
       if (keysToBlock.includes(e.key)) {
         e.preventDefault();
+      }
+    });
+
+    async function tryLockLandscape() {
+      try {
+        if (screen.orientation && typeof screen.orientation.lock === "function") {
+          await screen.orientation.lock("landscape");
+        }
+      } catch (_) {}
+    }
+
+    document.addEventListener("fullscreenchange", function () {
+      syncPlayerStageScale();
+      if (document.fullscreenElement) {
+        tryLockLandscape();
       }
     });
 
@@ -1140,7 +891,6 @@
     let clickTimestamps = [];
     secretZoneEl.addEventListener("click", (e) => {
       e.stopPropagation();
-      syncControlsVisibilityWithActivity();
       const now = Date.now();
       clickTimestamps = clickTimestamps.filter((t) => now - t <= 900);
       clickTimestamps.push(now);
@@ -1209,7 +959,6 @@
       waitEl.classList.remove("hide");
       applyStreamPlayerMode(ch.url);
       syncPlayerStageScale();
-      syncControlsVisibilityWithActivity();
 
       if (!isHlsOrVideoUrl(ch.url)) {
         frameEl.onload = function () {
