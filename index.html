@@ -70,18 +70,11 @@
       touch-action: none;
     }
 
-    /* Enable 2-finger pinch-zoom ONLY when screen is in Fullscreen */
-    html.is-fullscreen,
-    html.is-fullscreen body,
-    .player-box:fullscreen,
-    .player-box:-webkit-full-screen,
-    .player-box:fullscreen .player-stage,
-    .player-box:-webkit-full-screen .player-stage,
-    .player-box:fullscreen .hls-video,
-    .player-box:-webkit-full-screen .hls-video,
-    .player-box:fullscreen .secret-click-zone,
-    .player-box:-webkit-full-screen .secret-click-zone {
-      touch-action: pan-x pan-y pinch-zoom !important;
+    .player-box.pinch-zoomed .player-stage,
+    .player-box.pinch-zoomed .hls-video {
+      transform: translate(var(--pinch-tx, 0px), var(--pinch-ty, 0px)) scale(var(--pinch-scale, 1)) !important;
+      transform-origin: center center !important;
+      transition: none !important;
     }
 
     /* Fixed 1280x720 virtual stage so browser zoom never changes player framing */
@@ -628,6 +621,16 @@
     let waitHideTimer = null;
     let hlsInstance = null;
 
+    // Two-finger pinch-to-zoom & pan state (active ONLY in Fullscreen, copied from index_3.html)
+    let pinchScale = 1;
+    let pinchTx = 0;
+    let pinchTy = 0;
+    let pinchStartDist = 0;
+    let pinchStartScale = 1;
+    let pinchStartMid = null;
+    let pinchStartOffset = { x: 0, y: 0 };
+    let isPinchActive = false;
+
     const playerBoxEl = document.getElementById("playerBox");
     const playerStageEl = document.getElementById("playerStage");
     const viewportMetaEl = document.getElementById("viewportMeta");
@@ -788,10 +791,120 @@
     }
 
     function syncPlayerStageScale() {
+      if (pinchScale > 1.01) return;
       const boxW = playerBoxEl.clientWidth;
       if (!boxW) return;
       const scale = (boxW / 1280) + 0.002;
       playerStageEl.style.transform = `scale(${scale})`;
+    }
+
+    function isInFullscreenMode() {
+      return Boolean(
+        document.fullscreenElement ||
+        document.webkitFullscreenElement ||
+        document.msFullscreenElement ||
+        document.documentElement.classList.contains("is-fullscreen")
+      );
+    }
+
+    function clampPinchPan() {
+      if (!playerBoxEl || pinchScale <= 1) {
+        pinchTx = 0;
+        pinchTy = 0;
+        return;
+      }
+      const rect = playerBoxEl.getBoundingClientRect();
+      const maxX = Math.max(0, ((pinchScale - 1) * rect.width) / 2);
+      const maxY = Math.max(0, ((pinchScale - 1) * rect.height) / 2);
+      pinchTx = Math.max(-maxX, Math.min(maxX, pinchTx));
+      pinchTy = Math.max(-maxY, Math.min(maxY, pinchTy));
+    }
+
+    function applyPinchTransform() {
+      if (!playerBoxEl) return;
+      clampPinchPan();
+      if (pinchScale <= 1.01) {
+        pinchScale = 1;
+        pinchTx = 0;
+        pinchTy = 0;
+        playerBoxEl.classList.remove("pinch-zoomed");
+        playerBoxEl.style.removeProperty("--pinch-scale");
+        playerBoxEl.style.removeProperty("--pinch-tx");
+        playerBoxEl.style.removeProperty("--pinch-ty");
+        syncPlayerStageScale();
+      } else {
+        playerBoxEl.classList.add("pinch-zoomed");
+        playerBoxEl.style.setProperty("--pinch-scale", pinchScale.toFixed(3));
+        playerBoxEl.style.setProperty("--pinch-tx", `${Math.round(pinchTx)}px`);
+        playerBoxEl.style.setProperty("--pinch-ty", `${Math.round(pinchTy)}px`);
+      }
+    }
+
+    function resetPinchZoom() {
+      pinchScale = 1;
+      pinchTx = 0;
+      pinchTy = 0;
+      isPinchActive = false;
+      pinchStartDist = 0;
+      pinchStartMid = null;
+      applyPinchTransform();
+    }
+
+    function getTouchDistance(t1, t2) {
+      const dx = t2.clientX - t1.clientX;
+      const dy = t2.clientY - t1.clientY;
+      return Math.hypot(dx, dy);
+    }
+
+    function getTouchMidpoint(t1, t2) {
+      return {
+        x: (t1.clientX + t2.clientX) / 2,
+        y: (t1.clientY + t2.clientY) / 2
+      };
+    }
+
+    if (playerBoxEl) {
+      playerBoxEl.addEventListener("touchstart", function (e) {
+        if (!isInFullscreenMode()) return;
+        if (e.touches && e.touches.length === 2) {
+          e.preventDefault();
+          e.stopPropagation();
+          isPinchActive = true;
+          pinchStartDist = getTouchDistance(e.touches[0], e.touches[1]);
+          pinchStartScale = pinchScale;
+          pinchStartMid = getTouchMidpoint(e.touches[0], e.touches[1]);
+          pinchStartOffset = { x: pinchTx, y: pinchTy };
+        }
+      }, { passive: false });
+
+      playerBoxEl.addEventListener("touchmove", function (e) {
+        if (!isInFullscreenMode()) return;
+        if (e.touches && e.touches.length === 2 && isPinchActive && pinchStartDist > 0) {
+          e.preventDefault();
+          e.stopPropagation();
+          const dist = getTouchDistance(e.touches[0], e.touches[1]);
+          const mid = getTouchMidpoint(e.touches[0], e.touches[1]);
+          const rawScale = pinchStartScale * (dist / pinchStartDist);
+          pinchScale = Math.max(1, Math.min(4, rawScale));
+          if (pinchStartMid) {
+            pinchTx = pinchStartOffset.x + (mid.x - pinchStartMid.x);
+            pinchTy = pinchStartOffset.y + (mid.y - pinchStartMid.y);
+          }
+          applyPinchTransform();
+        }
+      }, { passive: false });
+
+      const onPinchTouchEnd = function (e) {
+        if (isPinchActive && (!e.touches || e.touches.length < 2)) {
+          isPinchActive = false;
+          pinchStartDist = 0;
+          pinchStartMid = null;
+          clampPinchPan();
+          applyPinchTransform();
+        }
+      };
+      playerBoxEl.addEventListener("touchend", onPinchTouchEnd, { passive: true });
+      playerBoxEl.addEventListener("touchcancel", onPinchTouchEnd, { passive: true });
     }
 
     if (typeof ResizeObserver !== "undefined") {
@@ -842,6 +955,9 @@
             ? "width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=5, user-scalable=yes"
             : "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"
         );
+      }
+      if (!isFs) {
+        resetPinchZoom();
       }
       syncPlayerStageScale();
       if (isFs) {
@@ -989,6 +1105,7 @@
       currentIndex = idx;
       renderGrid();
       playerBoxEl.dataset.sourceUrl = ch.url;
+      resetPinchZoom();
 
       clearTimeout(waitHideTimer);
       waitEl.classList.remove("hide");
