@@ -720,11 +720,11 @@
 
     .confirm-card {
       width: 100%;
-      max-width: 390px;
+      max-width: 340px;
       background: #141824;
-      border: 1px solid rgba(248, 113, 113, 0.35);
-      border-radius: 18px;
-      padding: 24px 22px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 16px;
+      padding: 20px;
       display: none;
       flex-direction: column;
       align-items: center;
@@ -732,7 +732,7 @@
       text-align: center;
     }
     .confirm-title {
-      font-size: 18px;
+      font-size: 16px;
       font-weight: 800;
       letter-spacing: 0.6px;
       color: #f87171;
@@ -743,26 +743,22 @@
       padding: 10px 12px;
       border-radius: 10px;
       background: #1a2030;
-      border: 1px solid rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.08);
       color: #f9fafb;
       font-size: 13.5px;
       font-weight: 700;
-      word-break: break-word;
-    }
-    .confirm-status {
-      min-height: 18px;
-      font-size: 12px;
-      color: #38bdf8;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .confirm-actions {
       width: 100%;
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 12px;
-      margin-top: 2px;
+      gap: 10px;
     }
     .btn-yes {
-      padding: 12px 14px;
+      padding: 11px 14px;
       border-radius: 10px;
       border: 0;
       background: #dc2626;
@@ -773,12 +769,8 @@
       text-transform: uppercase;
       cursor: pointer;
     }
-    .btn-yes:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
-    }
     .btn-no {
-      padding: 12px 14px;
+      padding: 11px 14px;
       border-radius: 10px;
       border: 1px solid rgba(255, 255, 255, 0.16);
       background: #252b3b;
@@ -897,7 +889,6 @@
     <div class="confirm-card" id="confirmDeleteCard">
       <div class="confirm-title">DELETE CHANNEL?</div>
       <div class="confirm-channel-name" id="confirmChannelName">Channel</div>
-      <div class="confirm-status" id="confirmDeleteStatus">Kya aap is channel ko delete karke GitHub par upload karna chahte hain?</div>
       <div class="confirm-actions">
         <button type="button" class="btn-yes" id="confirmYesBtn">YES</button>
         <button type="button" class="btn-no" id="confirmNoBtn">NO</button>
@@ -1008,7 +999,6 @@
     const lockCardEl = document.getElementById("lockCard");
     const confirmDeleteCardEl = document.getElementById("confirmDeleteCard");
     const confirmChannelNameEl = document.getElementById("confirmChannelName");
-    const confirmDeleteStatusEl = document.getElementById("confirmDeleteStatus");
     const confirmYesBtn = document.getElementById("confirmYesBtn");
     const confirmNoBtn = document.getElementById("confirmNoBtn");
 
@@ -1811,11 +1801,7 @@
       const ch = channels[idx];
       if (!ch) return;
       pendingDeleteIndex = idx;
-      confirmChannelNameEl.textContent = `${idx + 1}. ${toTitleCase(ch.name)}`;
-      confirmDeleteStatusEl.style.color = "#38bdf8";
-      confirmDeleteStatusEl.textContent = "Kya aap is channel ko delete karke GitHub par upload karna chahte hain?";
-      confirmYesBtn.disabled = false;
-      confirmNoBtn.disabled = false;
+      confirmChannelNameEl.textContent = toTitleCase(ch.name);
       lockCardEl.style.display = "none";
       addCardEl.style.display = "none";
       confirmDeleteCardEl.style.display = "flex";
@@ -1875,21 +1861,18 @@
     document.getElementById("closeViewListBtn").addEventListener("click", closeCenterModal);
     confirmNoBtn.addEventListener("click", closeCenterModal);
     modalEl.addEventListener("click", (e) => {
-      if (e.target === modalEl && !confirmYesBtn.disabled) closeCenterModal();
+      if (e.target === modalEl) closeCenterModal();
     });
 
-    confirmYesBtn.addEventListener("click", async () => {
+    confirmYesBtn.addEventListener("click", () => {
       if (!isUnlockedFor24Hours()) {
         showPasswordModal("delete", pendingDeleteIndex);
         return;
       }
       const idx = pendingDeleteIndex;
-      if (idx < 0 || idx >= channels.length) {
-        closeCenterModal();
-        return;
-      }
+      closeCenterModal();
+      if (idx < 0 || idx >= channels.length) return;
 
-      const deletedName = toTitleCase(channels[idx].name);
       const previousChannels = channels.slice();
       const previousCurrentIndex = currentIndex;
 
@@ -1902,29 +1885,11 @@
         renderManageList(channelSearchInputEl ? channelSearchInputEl.value : "");
       }
 
-      confirmYesBtn.disabled = true;
-      confirmNoBtn.disabled = true;
-      confirmDeleteStatusEl.style.color = "#38bdf8";
-      confirmDeleteStatusEl.textContent = `"${deletedName}" delete ho raha hai aur GitHub par upload ho raha hai...`;
-
-      try {
-        await saveToolsJsonToRepo(JSON.stringify(channels, null, 2));
-        confirmDeleteStatusEl.style.color = "#34d399";
-        confirmDeleteStatusEl.textContent = `"${deletedName}" deleted aur GitHub par upload ho gaya!`;
-        setTimeout(() => {
-          confirmYesBtn.disabled = false;
-          confirmNoBtn.disabled = false;
-          closeCenterModal();
-        }, 650);
-      } catch (err) {
+      saveToolsJsonToRepo(JSON.stringify(channels, null, 2)).catch(() => {
         channels = previousChannels;
         currentIndex = previousCurrentIndex;
         renderGrid();
-        confirmYesBtn.disabled = false;
-        confirmNoBtn.disabled = false;
-        confirmDeleteStatusEl.style.color = "#f87171";
-        confirmDeleteStatusEl.textContent = `Upload error: ${err.message}`;
-      }
+      });
     });
 
     function verifyMasterPassword() {
