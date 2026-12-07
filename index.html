@@ -550,6 +550,8 @@
       color: #f9fafb;
       font-size: 13.5px;
       outline: none;
+      user-select: text;
+      -webkit-user-select: text;
     }
     .modal-input:focus { border-color: #a855f7; }
     .lock-msg {
@@ -644,6 +646,55 @@
       color: #ffffff;
     }
 
+    .direct-search-wrap {
+      position: relative;
+      width: 100%;
+      display: flex;
+      align-items: center;
+    }
+    .direct-search-input {
+      width: 100%;
+      padding: 10px 38px 10px 12px;
+      border-radius: 10px;
+      border: 1.5px solid #00e5ff;
+      background: #1a2030;
+      color: #f9fafb;
+      font-size: 13px;
+      outline: none;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+    .direct-search-input:focus {
+      border-color: #e50914;
+    }
+    .direct-search-clear {
+      position: absolute;
+      right: 8px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: #252b3b;
+      color: #d1d5db;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      display: none;
+    }
+    .direct-search-clear.show {
+      display: inline-block;
+    }
+    .direct-search-results {
+      max-height: 210px;
+      overflow-y: auto;
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+      padding-right: 2px;
+    }
+    .direct-search-results.show {
+      display: flex;
+    }
+
     .popup-pane {
       display: flex;
       flex-direction: column;
@@ -651,6 +702,49 @@
     }
     .popup-pane.hidden {
       display: none;
+    }
+
+    .search-box-wrap {
+      position: relative;
+      width: 100%;
+      display: flex;
+      align-items: center;
+    }
+    .search-box-input {
+      width: 100%;
+      padding: 11px 38px 11px 13px;
+      border-radius: 10px;
+      border: 1.5px solid #00e5ff;
+      background: #1a2030;
+      color: #f9fafb;
+      font-size: 13px;
+      outline: none;
+      user-select: text;
+      -webkit-user-select: text;
+    }
+    .search-box-input:focus {
+      border-color: #e50914;
+    }
+    .search-clear-btn {
+      position: absolute;
+      right: 8px;
+      padding: 3px 8px;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: #252b3b;
+      color: #d1d5db;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      display: none;
+    }
+    .search-clear-btn.show {
+      display: inline-block;
+    }
+    .search-match-count {
+      font-size: 11px;
+      color: #9ca3af;
+      margin-top: -6px;
     }
 
     .channel-manage-list {
@@ -825,6 +919,18 @@
         <button type="button" class="popup-cat-btn" id="tabViewListBtn">VIEW LIST</button>
       </div>
 
+      <div class="direct-search-wrap">
+        <input
+          type="text"
+          id="directSearchInput"
+          class="direct-search-input"
+          placeholder="Search channel yahan type karein..."
+          autocomplete="off"
+        />
+        <button type="button" class="direct-search-clear" id="directSearchClearBtn">Clear</button>
+      </div>
+      <div class="direct-search-results" id="directSearchResults"></div>
+
       <div class="popup-pane" id="paneLiveTvUrl">
         <label class="field-label" for="chNameInput">CHANNEL NAME</label>
         <input type="text" id="chNameInput" class="modal-input" placeholder="e.g. Zee TV" />
@@ -919,6 +1025,9 @@
     const paneLiveTvUrlEl = document.getElementById("paneLiveTvUrl");
     const paneViewListEl = document.getElementById("paneViewList");
     const channelManageListEl = document.getElementById("channelManageList");
+    const directSearchInputEl = document.getElementById("directSearchInput");
+    const directSearchClearBtn = document.getElementById("directSearchClearBtn");
+    const directSearchResultsEl = document.getElementById("directSearchResults");
 
     const chNameInputEl = document.getElementById("chNameInput");
     const chLogoInputEl = document.getElementById("chLogoInput");
@@ -1223,6 +1332,50 @@
     tabLiveTvUrlBtn.addEventListener("click", () => switchPopupCategory("url"));
     tabViewListBtn.addEventListener("click", () => switchPopupCategory("list"));
 
+    function buildChannelRowElement(ch, idx, onAfterDelete) {
+      const displayName = toTitleCase(ch.name);
+      const row = document.createElement("div");
+      row.className = "manage-item";
+
+      const info = document.createElement("div");
+      info.className = "manage-item-info";
+      info.innerHTML = `
+        <div class="manage-item-name">${idx + 1}. ${displayName}</div>
+        <div class="manage-item-url">${ch.url || ""}</div>
+      `;
+      info.onclick = () => {
+        playCh(idx);
+        closeCenterModal();
+      };
+
+      const delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "btn-del-item";
+      delBtn.textContent = "Delete";
+      delBtn.onclick = async (e) => {
+        e.stopPropagation();
+        channels.splice(idx, 1);
+        if (currentIndex === idx) currentIndex = -1;
+        else if (currentIndex > idx) currentIndex -= 1;
+        renderGrid();
+        if (typeof onAfterDelete === "function") onAfterDelete();
+        saveStatusNoteEl.style.color = "#38bdf8";
+        saveStatusNoteEl.textContent = `${GH_FILE} update ho raha hai...`;
+        try {
+          await saveToolsJsonToRepo(JSON.stringify(channels, null, 2));
+          saveStatusNoteEl.style.color = "#34d399";
+          saveStatusNoteEl.textContent = `Deleted & saved to ${GH_REPO}/${GH_FILE}`;
+        } catch (err) {
+          saveStatusNoteEl.style.color = "#fbbf24";
+          saveStatusNoteEl.textContent = `Save error (${err.message})`;
+        }
+      };
+
+      row.appendChild(info);
+      row.appendChild(delBtn);
+      return row;
+    }
+
     function renderManageList() {
       channelManageListEl.innerHTML = "";
       if (!channels.length) {
@@ -1231,49 +1384,54 @@
       }
 
       channels.forEach((ch, idx) => {
-        const displayName = toTitleCase(ch.name);
-        const row = document.createElement("div");
-        row.className = "manage-item";
-
-        const info = document.createElement("div");
-        info.className = "manage-item-info";
-        info.innerHTML = `
-          <div class="manage-item-name">${idx + 1}. ${displayName}</div>
-          <div class="manage-item-url">${ch.url || ""}</div>
-        `;
-        info.onclick = () => {
-          playCh(idx);
-          closeCenterModal();
-        };
-
-        const delBtn = document.createElement("button");
-        delBtn.type = "button";
-        delBtn.className = "btn-del-item";
-        delBtn.textContent = "Delete";
-        delBtn.onclick = async (e) => {
-          e.stopPropagation();
-          channels.splice(idx, 1);
-          if (currentIndex === idx) currentIndex = -1;
-          else if (currentIndex > idx) currentIndex -= 1;
-          renderGrid();
-          renderManageList();
-          saveStatusNoteEl.style.color = "#38bdf8";
-          saveStatusNoteEl.textContent = `${GH_FILE} update ho raha hai...`;
-          try {
-            await saveToolsJsonToRepo(JSON.stringify(channels, null, 2));
-            saveStatusNoteEl.style.color = "#34d399";
-            saveStatusNoteEl.textContent = `Deleted & saved to ${GH_REPO}/${GH_FILE}`;
-          } catch (err) {
-            saveStatusNoteEl.style.color = "#fbbf24";
-            saveStatusNoteEl.textContent = `Save error (${err.message})`;
-          }
-        };
-
-        row.appendChild(info);
-        row.appendChild(delBtn);
-        channelManageListEl.appendChild(row);
+        channelManageListEl.appendChild(buildChannelRowElement(ch, idx, renderManageList));
       });
     }
+
+    function renderDirectSearchMatches() {
+      const rawQuery = (directSearchInputEl.value || "").trim();
+      const queryLower = rawQuery.toLowerCase();
+      directSearchClearBtn.classList.toggle("show", rawQuery.length > 0);
+      directSearchResultsEl.innerHTML = "";
+
+      if (!rawQuery) {
+        directSearchResultsEl.classList.remove("show");
+        return;
+      }
+
+      const matched = channels
+        .map((ch, idx) => ({ ch, idx }))
+        .filter(({ ch, idx }) => {
+          const nameStr = String(ch.name || "").toLowerCase();
+          const logoStr = String(ch.logo || "").toLowerCase();
+          const urlStr = String(ch.url || "").toLowerCase();
+          const numStr = String(idx + 1);
+          return (
+            nameStr.includes(queryLower) ||
+            logoStr.includes(queryLower) ||
+            urlStr.includes(queryLower) ||
+            numStr === queryLower
+          );
+        });
+
+      directSearchResultsEl.classList.add("show");
+
+      if (!matched.length) {
+        directSearchResultsEl.innerHTML = `<div style="font-size:12px;color:#9ca3af;padding:8px 10px;background:#1a2030;border-radius:10px;">No matching channel for "${rawQuery}".</div>`;
+        return;
+      }
+
+      matched.forEach(({ ch, idx }) => {
+        directSearchResultsEl.appendChild(buildChannelRowElement(ch, idx, renderDirectSearchMatches));
+      });
+    }
+
+    directSearchInputEl.addEventListener("input", renderDirectSearchMatches);
+    directSearchClearBtn.addEventListener("click", () => {
+      directSearchInputEl.value = "";
+      renderDirectSearchMatches();
+      directSearchInputEl.focus();
+    });
 
     function syncPlayerStageScale() {
       const rect = playerBoxEl.getBoundingClientRect();
