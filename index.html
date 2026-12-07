@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=5, user-scalable=yes, viewport-fit=cover" />
   <title>Live Tv Streaming..</title>
   <link rel="icon" type="image/png" href="https://crystalpng.com/wp-content/uploads/2025/10/Jio-TV-Logo-1024x1024.png" />
   <link rel="shortcut icon" type="image/png" href="https://crystalpng.com/wp-content/uploads/2025/10/Jio-TV-Logo-1024x1024.png" />
@@ -24,7 +24,7 @@
       width: 100%;
       height: 100vh;
       height: 100dvh;
-      background: #07090d;
+      background: #000;
       color: #e5e7eb;
       font-family: system-ui, -apple-system, sans-serif;
       overscroll-behavior: none;
@@ -32,6 +32,7 @@
       -webkit-user-select: none;
       -webkit-touch-callout: none;
       overflow: hidden;
+      touch-action: pan-x pan-y pinch-zoom;
     }
 
     .page {
@@ -40,6 +41,7 @@
       height: 100%;
       margin: 0 auto;
       padding: 18px 24px 20px;
+      background: #07090d;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -65,34 +67,43 @@
       border-radius: 16px;
       overflow: hidden;
       border: 1px solid rgba(255, 255, 255, 0.1);
+      touch-action: pinch-zoom;
     }
 
-    /* Fullscreen: bleed across camera cutout / notch on all 4 sides */
-    html:fullscreen,
-    html:-webkit-full-screen,
-    body:fullscreen,
-    body:-webkit-full-screen {
+    /* Fullscreen: covers full screen including left/top front camera cutout */
+    html.fs-active,
+    html.fs-active body {
+      position: fixed !important;
+      inset: 0 !important;
       width: 100vw !important;
-      height: 100vh !important;
-      height: 100dvh !important;
+      height: 100lvh !important;
       margin: 0 !important;
       padding: 0 !important;
       background: #000 !important;
       overflow: hidden !important;
     }
 
-    html:fullscreen .player-box,
-    html:-webkit-full-screen .player-box,
+    html.fs-active .page {
+      padding: 0 !important;
+      max-width: none !important;
+      background: #000 !important;
+    }
+
+    html.fs-active .bottom-scroll-area,
+    html.fs-active .vip-divider {
+      display: none !important;
+    }
+
+    html.fs-active .player-box,
     .player-box:fullscreen,
-    .player-box:-webkit-full-screen,
-    .player-box.is-fs {
+    .player-box:-webkit-full-screen {
       position: fixed !important;
-      top: calc(-1 * env(safe-area-inset-top, 0px)) !important;
-      left: calc(-1 * env(safe-area-inset-left, 0px)) !important;
-      width: calc(100vw + env(safe-area-inset-left, 0px) + env(safe-area-inset-right, 0px)) !important;
-      height: calc(100dvh + env(safe-area-inset-top, 0px) + env(safe-area-inset-bottom, 0px)) !important;
-      min-width: 100vw !important;
-      min-height: 100vh !important;
+      top: 0 !important;
+      left: 0 !important;
+      right: 0 !important;
+      bottom: 0 !important;
+      width: 100vw !important;
+      height: 100lvh !important;
       max-width: none !important;
       max-height: none !important;
       aspect-ratio: auto !important;
@@ -104,30 +115,25 @@
       background: #000 !important;
     }
 
-    html:fullscreen .player-box .player-stage,
-    html:-webkit-full-screen .player-box .player-stage,
+    html.fs-active .player-box .player-stage,
     .player-box:fullscreen .player-stage,
-    .player-box:-webkit-full-screen .player-stage,
-    .player-box.is-fs .player-stage {
-      position: absolute !important;
-      inset: 0 !important;
-      width: 100% !important;
-      height: 100% !important;
+    .player-box:-webkit-full-screen .player-stage {
+      position: fixed !important;
+      top: 0 !important;
+      left: 0 !important;
+      width: 100vw !important;
+      height: 100lvh !important;
       transform: none !important;
     }
 
-    html:fullscreen .player-box .player-stage iframe,
-    html:-webkit-full-screen .player-box .player-stage iframe,
+    html.fs-active .player-box .player-stage iframe,
     .player-box:fullscreen .player-stage iframe,
-    .player-box:-webkit-full-screen .player-stage iframe,
-    .player-box.is-fs .player-stage iframe {
+    .player-box:-webkit-full-screen .player-stage iframe {
       position: fixed !important;
-      top: calc(-1 * env(safe-area-inset-top, 0px)) !important;
-      left: calc(-1 * env(safe-area-inset-left, 0px)) !important;
-      width: calc(100vw + env(safe-area-inset-left, 0px) + env(safe-area-inset-right, 0px)) !important;
-      height: calc(100dvh + env(safe-area-inset-top, 0px) + env(safe-area-inset-bottom, 0px)) !important;
-      min-width: 100vw !important;
-      min-height: 100vh !important;
+      top: 0 !important;
+      left: 0 !important;
+      width: 100vw !important;
+      height: 100lvh !important;
       max-width: none !important;
       max-height: none !important;
       transform: none !important;
@@ -186,6 +192,7 @@
       z-index: 15;
       background: transparent;
       cursor: default;
+      touch-action: pinch-zoom;
     }
 
     .vip-divider {
@@ -203,7 +210,7 @@
       overflow-y: auto;
       overflow-x: hidden;
       -webkit-overflow-scrolling: touch;
-      touch-action: pan-y;
+      touch-action: pan-y pinch-zoom;
       padding: 6px 4px 18px;
     }
 
@@ -286,7 +293,7 @@
       align-items: center;
       justify-content: center;
       padding: 16px;
-      z-index: 9999;
+      z-index: 999999;
     }
     .center-modal-backdrop.open { display: flex; }
 
@@ -670,9 +677,96 @@
     const chUrlInputEl = document.getElementById("chUrlInput");
     const saveStatusNoteEl = document.getElementById("saveStatusNote");
 
+    // 2-Finger Pinch-to-Zoom state on player
+    let pinchZoom = 1;
+    let pinchPanX = 0;
+    let pinchPanY = 0;
+    let initialPinchDist = 0;
+    let initialPinchZoom = 1;
+    let isPinching = false;
+    let lastPanX = 0;
+    let lastPanY = 0;
+
+    function getTouchDistance(t1, t2) {
+      const dx = t2.clientX - t1.clientX;
+      const dy = t2.clientY - t1.clientY;
+      return Math.hypot(dx, dy);
+    }
+
+    function resetPinchZoom() {
+      pinchZoom = 1;
+      pinchPanX = 0;
+      pinchPanY = 0;
+      applyPinchTransform();
+    }
+
+    function applyPinchTransform() {
+      if (isPlayerFullscreen()) {
+        if (pinchZoom > 1) {
+          frameEl.style.setProperty(
+            "transform",
+            `translate(${pinchPanX}px, ${pinchPanY}px) scale(${pinchZoom})`,
+            "important"
+          );
+        } else {
+          frameEl.style.removeProperty("transform");
+        }
+        return;
+      }
+
+      const boxW = playerBoxEl.clientWidth;
+      if (!boxW) return;
+      const baseScale = (boxW / 1280) + 0.002;
+      if (pinchZoom > 1) {
+        playerStageEl.style.transform = `translate(${pinchPanX}px, ${pinchPanY}px) scale(${baseScale * pinchZoom})`;
+      } else {
+        playerStageEl.style.transform = `scale(${baseScale})`;
+      }
+    }
+
+    playerBoxEl.addEventListener("touchstart", (e) => {
+      if (e.touches.length === 2) {
+        isPinching = true;
+        initialPinchDist = getTouchDistance(e.touches[0], e.touches[1]);
+        initialPinchZoom = pinchZoom;
+        lastPanX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+        lastPanY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+      }
+    }, { passive: true });
+
+    playerBoxEl.addEventListener("touchmove", (e) => {
+      if (e.touches.length === 2 && isPinching) {
+        const dist = getTouchDistance(e.touches[0], e.touches[1]);
+        if (initialPinchDist > 0) {
+          pinchZoom = Math.min(3.5, Math.max(1, initialPinchZoom * (dist / initialPinchDist)));
+        }
+        const midX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+        const midY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+        if (pinchZoom > 1) {
+          pinchPanX += midX - lastPanX;
+          pinchPanY += midY - lastPanY;
+        } else {
+          pinchPanX = 0;
+          pinchPanY = 0;
+        }
+        lastPanX = midX;
+        lastPanY = midY;
+        applyPinchTransform();
+      }
+    }, { passive: true });
+
+    playerBoxEl.addEventListener("touchend", (e) => {
+      if (e.touches.length < 2) {
+        isPinching = false;
+        if (pinchZoom <= 1.03) {
+          resetPinchZoom();
+        }
+      }
+    }, { passive: true });
+
     function isPlayerFullscreen() {
       const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
-      return Boolean(fsEl);
+      return Boolean(fsEl) || document.documentElement.classList.contains("fs-active");
     }
 
     function switchPopupCategory(mode) {
@@ -743,15 +837,12 @@
 
     function syncPlayerStageScale() {
       if (isPlayerFullscreen()) {
-        playerBoxEl.classList.add("is-fs");
         playerStageEl.style.transform = "none";
+        applyPinchTransform();
         return;
       }
-      playerBoxEl.classList.remove("is-fs");
-      const boxW = playerBoxEl.clientWidth;
-      if (!boxW) return;
-      const scale = (boxW / 1280) + 0.002;
-      playerStageEl.style.transform = `scale(${scale})`;
+      frameEl.style.removeProperty("transform");
+      applyPinchTransform();
     }
 
     if (typeof ResizeObserver !== "undefined") {
@@ -761,6 +852,7 @@
     syncPlayerStageScale();
 
     function lockPageViewport() {
+      if ((window.visualViewport && window.visualViewport.scale > 1.01) || pinchZoom > 1.01) return;
       window.scrollTo(0, 0);
     }
 
@@ -775,6 +867,10 @@
     window.addEventListener("resize", lockPageViewport);
 
     document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && document.documentElement.classList.contains("fs-active")) {
+        exitEdgeFullscreen();
+        return;
+      }
       if (modalEl.classList.contains("open")) return;
       const keysToBlock = ["PageUp", "PageDown", "Home", "End"];
       if (keysToBlock.includes(e.key)) {
@@ -790,49 +886,59 @@
       } catch (_) {}
     }
 
-    // Double-tap / double-click on player opens full-bleed fullscreen covering camera cutout
+    async function enterEdgeFullscreen() {
+      resetPinchZoom();
+      document.documentElement.classList.add("fs-active");
+      syncPlayerStageScale();
+      window.scrollTo(0, 1);
+      await tryLockLandscape();
+    }
+
+    async function exitEdgeFullscreen() {
+      resetPinchZoom();
+      document.documentElement.classList.remove("fs-active");
+      try {
+        if (document.fullscreenElement && document.exitFullscreen) {
+          await document.exitFullscreen();
+        }
+        if (screen.orientation && typeof screen.orientation.unlock === "function") {
+          screen.orientation.unlock();
+        }
+      } catch (_) {}
+      syncPlayerStageScale();
+    }
+
+    async function toggleEdgeFullscreen() {
+      if (!isPlayerFullscreen()) {
+        await enterEdgeFullscreen();
+      } else {
+        await exitEdgeFullscreen();
+      }
+    }
+
     let lastTapTime = 0;
     secretZoneEl.addEventListener("dblclick", async (e) => {
       e.stopPropagation();
-      try {
-        if (!isPlayerFullscreen()) {
-          const target = document.documentElement;
-          if (target.requestFullscreen) {
-            await target.requestFullscreen({ navigationUI: "hide" });
-          } else if (target.webkitRequestFullscreen) {
-            await target.webkitRequestFullscreen();
-          }
-          await tryLockLandscape();
-        } else if (document.exitFullscreen) {
-          await document.exitFullscreen();
-        }
-      } catch (_) {}
+      await toggleEdgeFullscreen();
     });
 
     secretZoneEl.addEventListener("touchend", async (e) => {
+      if (e.touches.length > 0 || isPinching) return;
       const now = Date.now();
       if (now - lastTapTime < 300) {
         e.preventDefault();
-        try {
-          if (!isPlayerFullscreen()) {
-            const target = document.documentElement;
-            if (target.requestFullscreen) {
-              await target.requestFullscreen({ navigationUI: "hide" });
-            } else if (target.webkitRequestFullscreen) {
-              await target.webkitRequestFullscreen();
-            }
-            await tryLockLandscape();
-          } else if (document.exitFullscreen) {
-            await document.exitFullscreen();
-          }
-        } catch (_) {}
+        if (pinchZoom > 1.05) {
+          resetPinchZoom();
+        } else {
+          await toggleEdgeFullscreen();
+        }
       }
       lastTapTime = now;
     }, { passive: false });
 
     function handleFullscreenChange() {
       syncPlayerStageScale();
-      if (isPlayerFullscreen()) {
+      if (document.fullscreenElement || document.webkitFullscreenElement) {
         tryLockLandscape();
       }
     }
@@ -975,6 +1081,7 @@
       currentIndex = idx;
       renderGrid();
       playerBoxEl.dataset.sourceUrl = ch.url;
+      resetPinchZoom();
       syncPlayerStageScale();
 
       clearTimeout(waitHideTimer);
