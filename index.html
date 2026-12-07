@@ -842,6 +842,61 @@
       text-transform: uppercase;
       cursor: pointer;
     }
+    .confirm-delete-card {
+      width: 100%;
+      max-width: 390px;
+      background: #141824;
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      border-radius: 16px;
+      padding: 22px;
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+      text-align: center;
+    }
+    .confirm-delete-title {
+      font-size: 17px;
+      font-weight: 800;
+      color: #f87171;
+      text-transform: uppercase;
+      letter-spacing: 0.6px;
+    }
+    .confirm-delete-desc {
+      font-size: 13px;
+      color: #e5e7eb;
+      line-height: 1.45;
+    }
+    .confirm-delete-actions {
+      width: 100%;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 4px;
+    }
+    .btn-yes-delete {
+      padding: 11px 14px;
+      border-radius: 10px;
+      border: 0;
+      background: #dc2626;
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.7px;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+    .btn-no-delete {
+      padding: 11px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: #252b3b;
+      color: #e5e7eb;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.7px;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
     .status-note { font-size: 11.5px; color: #34d399; min-height: 16px; }
   </style>
 </head>
@@ -957,6 +1012,16 @@
 
       <div class="status-note" id="saveStatusNote"></div>
     </div>
+
+    <div class="confirm-delete-card" id="confirmDeleteCard">
+      <div class="confirm-delete-title">DELETE CHANNEL?</div>
+      <div class="confirm-delete-desc" id="confirmDeleteText">Kya aap is channel ko delete karke GitHub par upload karna chahte hain?</div>
+      <div class="confirm-delete-actions">
+        <button type="button" class="btn-yes-delete" id="confirmYesDeleteBtn">YES</button>
+        <button type="button" class="btn-no-delete" id="confirmNoDeleteBtn">NO</button>
+      </div>
+      <div class="status-note" id="deleteStatusNote"></div>
+    </div>
   </div>
 
   <script>
@@ -983,6 +1048,8 @@
     let streamHealthInterval = null;
     let hlsInstance = null;
     let activeSessionToken = 0;
+    let pendingDeleteIndex = null;
+    let pendingAfterUnlockAction = null;
 
     // Two-finger pinch-to-zoom & pan state (starts at normal 0.00x centered in Fullscreen, user can pinch-zoom freely)
     const DEFAULT_FS_PINCH_SCALE = 1;
@@ -1015,6 +1082,11 @@
     const modalEl = document.getElementById("centerModal");
     const lockCardEl = document.getElementById("lockCard");
     const addCardEl = document.getElementById("addCard");
+    const confirmDeleteCardEl = document.getElementById("confirmDeleteCard");
+    const confirmDeleteTextEl = document.getElementById("confirmDeleteText");
+    const confirmYesDeleteBtn = document.getElementById("confirmYesDeleteBtn");
+    const confirmNoDeleteBtn = document.getElementById("confirmNoDeleteBtn");
+    const deleteStatusNoteEl = document.getElementById("deleteStatusNote");
     const popupHeadingEl = document.getElementById("popupHeading");
     const passInputEl = document.getElementById("passInput");
     const lockMsgEl = document.getElementById("lockMsg");
@@ -1835,23 +1907,84 @@
     function openCenterModal() {
       lockMsgEl.textContent = "";
       saveStatusNoteEl.textContent = "";
+      deleteStatusNoteEl.textContent = "";
       passInputEl.value = "";
       modalEl.classList.add("open");
 
       if (isUnlockedFor24Hours()) {
         lockCardEl.style.display = "none";
+        confirmDeleteCardEl.style.display = "none";
         addCardEl.style.display = "flex";
         switchPopupCategory("url");
         updateSessionRemainingLabel();
         setTimeout(() => chNameInputEl.focus(), 40);
       } else {
         addCardEl.style.display = "none";
+        confirmDeleteCardEl.style.display = "none";
         lockCardEl.style.display = "flex";
         setTimeout(() => passInputEl.focus(), 40);
       }
     }
 
+    function openDeleteConfirmModal(idx) {
+      const ch = channels[idx];
+      if (!ch) return;
+      pendingDeleteIndex = idx;
+      lockMsgEl.textContent = "";
+      saveStatusNoteEl.textContent = "";
+      deleteStatusNoteEl.textContent = "";
+      passInputEl.value = "";
+      modalEl.classList.add("open");
+
+      if (!isUnlockedFor24Hours()) {
+        pendingAfterUnlockAction = () => openDeleteConfirmModal(idx);
+        addCardEl.style.display = "none";
+        confirmDeleteCardEl.style.display = "none";
+        lockCardEl.style.display = "flex";
+        setTimeout(() => passInputEl.focus(), 40);
+        return;
+      }
+
+      pendingAfterUnlockAction = null;
+      lockCardEl.style.display = "none";
+      addCardEl.style.display = "none";
+      confirmDeleteCardEl.style.display = "flex";
+      confirmDeleteTextEl.textContent = `"${toTitleCase(ch.name)}" channel ko delete karke GitHub par upload karein?`;
+    }
+
+    async function deleteChannelAndUploadInstant(idx) {
+      if (idx === null || idx < 0 || idx >= channels.length) return;
+      const targetCh = channels[idx];
+      channels.splice(idx, 1);
+      if (currentIndex === idx) currentIndex = -1;
+      else if (currentIndex > idx) currentIndex -= 1;
+
+      renderGrid();
+      if (!paneViewListEl.classList.contains("hidden")) renderManageList();
+      if (directSearchInputEl.value.trim()) renderDirectSearchMatches();
+
+      deleteStatusNoteEl.style.color = "#38bdf8";
+      deleteStatusNoteEl.textContent = `"${toTitleCase(targetCh.name)}" delete ho raha hai aur GitHub par upload ho raha hai...`;
+
+      try {
+        await saveToolsJsonToRepo(JSON.stringify(channels, null, 2));
+        deleteStatusNoteEl.style.color = "#34d399";
+        deleteStatusNoteEl.textContent = `Deleted & GitHub (${GH_FILE}) par upload ho gaya!`;
+        setTimeout(() => {
+          if (pendingDeleteIndex === null) return;
+          pendingDeleteIndex = null;
+          closeCenterModal();
+        }, 550);
+      } catch (err) {
+        deleteStatusNoteEl.style.color = "#fbbf24";
+        deleteStatusNoteEl.textContent = `Upload error (${err.message})`;
+      }
+    }
+
     function closeCenterModal() {
+      pendingDeleteIndex = null;
+      pendingAfterUnlockAction = null;
+      confirmDeleteCardEl.style.display = "none";
       modalEl.classList.remove("open");
     }
 
@@ -1870,6 +2003,18 @@
     document.getElementById("cancelLockBtn").addEventListener("click", closeCenterModal);
     document.getElementById("closeAddBtn").addEventListener("click", closeCenterModal);
     document.getElementById("closeViewListBtn").addEventListener("click", closeCenterModal);
+    confirmNoDeleteBtn.addEventListener("click", closeCenterModal);
+    confirmYesDeleteBtn.addEventListener("click", async () => {
+      if (!isUnlockedFor24Hours()) {
+        const idxToDelete = pendingDeleteIndex;
+        pendingAfterUnlockAction = () => openDeleteConfirmModal(idxToDelete);
+        confirmDeleteCardEl.style.display = "none";
+        lockCardEl.style.display = "flex";
+        lockMsgEl.textContent = "24 hours poore ho gaye! Dobara password dalein.";
+        return;
+      }
+      await deleteChannelAndUploadInstant(pendingDeleteIndex);
+    });
     modalEl.addEventListener("click", (e) => {
       if (e.target === modalEl) closeCenterModal();
     });
@@ -1879,6 +2024,12 @@
         localStorage.setItem(UNLOCK_STORAGE_KEY, String(Date.now() + UNLOCK_DURATION_MS));
         lockMsgEl.textContent = "";
         lockCardEl.style.display = "none";
+        if (typeof pendingAfterUnlockAction === "function") {
+          const nextAction = pendingAfterUnlockAction;
+          pendingAfterUnlockAction = null;
+          nextAction();
+          return;
+        }
         addCardEl.style.display = "flex";
         switchPopupCategory("url");
         updateSessionRemainingLabel();
@@ -1910,7 +2061,45 @@
           <div class="vip-logo">${logoHtml}</div>
           <div class="vip-name">${displayName}</div>
         `;
-        card.onclick = () => playCh(idx);
+
+        let singleClickTimer = null;
+        let lastLogoTapTime = 0;
+        let skipNextClick = false;
+
+        const logoBoxEl = card.querySelector(".vip-logo");
+        if (logoBoxEl) {
+          const handleLogoDoubleTrigger = (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            clearTimeout(singleClickTimer);
+            skipNextClick = true;
+            openDeleteConfirmModal(idx);
+          };
+
+          logoBoxEl.addEventListener("dblclick", handleLogoDoubleTrigger);
+          logoBoxEl.addEventListener("touchend", (e) => {
+            if (e.touches && e.touches.length > 0) return;
+            const now = Date.now();
+            if (now - lastLogoTapTime <= 320) {
+              lastLogoTapTime = 0;
+              handleLogoDoubleTrigger(e);
+            } else {
+              lastLogoTapTime = now;
+            }
+          }, { passive: false });
+        }
+
+        card.onclick = () => {
+          if (skipNextClick) {
+            skipNextClick = false;
+            return;
+          }
+          clearTimeout(singleClickTimer);
+          singleClickTimer = setTimeout(() => {
+            playCh(idx);
+          }, 180);
+        };
+
         gridEl.appendChild(card);
       });
     }
