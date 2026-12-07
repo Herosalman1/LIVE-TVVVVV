@@ -1817,6 +1817,7 @@
       addCardEl.style.display = "none";
       confirmDeleteCardEl.style.display = "none";
       lockCardEl.style.display = "flex";
+      modalEl.style.display = "flex";
       modalEl.classList.add("open");
       setTimeout(() => passInputEl.focus(), 40);
     }
@@ -1829,6 +1830,7 @@
       lockCardEl.style.display = "none";
       addCardEl.style.display = "none";
       confirmDeleteCardEl.style.display = "flex";
+      modalEl.style.display = "flex";
       modalEl.classList.add("open");
     }
 
@@ -1846,6 +1848,7 @@
       saveStatusNoteEl.textContent = "";
       passInputEl.value = "";
       postUnlockAction = "add";
+      modalEl.style.display = "flex";
       modalEl.classList.add("open");
 
       if (isUnlockedFor24Hours()) {
@@ -1912,10 +1915,19 @@
       const previousCurrentIndex = currentIndex;
 
       channels.splice(idx, 1);
-      if (currentIndex === idx) currentIndex = -1;
-      else if (currentIndex > idx) currentIndex -= 1;
 
-      renderGrid();
+      let nextSelectIdx = -1;
+      if (channels.length > 0) {
+        nextSelectIdx = Math.min(idx, channels.length - 1);
+      }
+
+      if (nextSelectIdx >= 0) {
+        playCh(nextSelectIdx);
+      } else {
+        currentIndex = -1;
+        renderGrid();
+      }
+
       showChannelDeleteDoneToast();
       if (!paneViewListEl.classList.contains("hidden")) {
         renderManageList(channelSearchInputEl ? channelSearchInputEl.value : "");
@@ -1980,7 +1992,6 @@
           logoBox.appendChild(badge);
         }
 
-        // Double-click (desktop) & double-tap (mobile/touch) on channel logo
         let lastLogoTapTime = 0;
         logoBox.addEventListener("dblclick", (e) => {
           e.preventDefault();
