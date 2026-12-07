@@ -103,5 +103,10 @@
     "name": "Colors Tv",
     "logo": "https://img.media.jio.com/imagespublic/58/36/301543_1696231657740_l_medium.jpg",
     "url": "https://da86m1sqpm3o0.cloudfront.net/28072023/smil:colorsme.smil/playlist.m3u8"
+  },
+  {
+    "name": "Star Sports 1",
+    "logo": "https://img.media.jio.com/tvpimages/56/92/302115_1753188405640_l_medium.jpg",
+    "url": "https://dtvworld.in/live-tv/channel/star-sports-1/302115"
   }
 ]
