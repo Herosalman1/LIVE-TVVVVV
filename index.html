@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta id="viewportMeta" name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <meta id="viewportMeta" name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
   <title>Live Tv Streaming..</title>
   <link rel="icon" type="image/png" href="https://crystalpng.com/wp-content/uploads/2025/10/Jio-TV-Logo-1024x1024.png" />
   <link rel="shortcut icon" type="image/png" href="https://crystalpng.com/wp-content/uploads/2025/10/Jio-TV-Logo-1024x1024.png" />
@@ -77,6 +77,70 @@
       transition: none !important;
     }
 
+    /* Fullscreen: PC par normal fullscreen; ONLY Mobile par camera notch/cutout ke upar tak edge-to-edge */
+    html.is-fullscreen,
+    html.is-fullscreen body {
+      width: 100vw !important;
+      height: 100vh !important;
+      height: 100dvh !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      background: #000 !important;
+      overflow: hidden !important;
+    }
+
+    html.is-fullscreen .page {
+      padding: 0 !important;
+      max-width: none !important;
+      background: #000 !important;
+    }
+
+    html.is-fullscreen .bottom-scroll-area,
+    html.is-fullscreen .vip-divider {
+      display: none !important;
+    }
+
+    html.is-fullscreen .player-box,
+    .player-box:fullscreen,
+    .player-box:-webkit-full-screen {
+      position: fixed !important;
+      inset: 0 !important;
+      width: 100vw !important;
+      height: 100vh !important;
+      max-width: none !important;
+      max-height: none !important;
+      aspect-ratio: auto !important;
+      border-radius: 0 !important;
+      border: 0 !important;
+      margin: 0 !important;
+      padding: 0 !important;
+      z-index: 99999 !important;
+      background: #000 !important;
+    }
+
+    @media (max-width: 899px) {
+      html.is-fullscreen .player-box,
+      .player-box:fullscreen,
+      .player-box:-webkit-full-screen {
+        top: calc(-1 * env(safe-area-inset-top, 0px)) !important;
+        left: calc(-1 * env(safe-area-inset-left, 0px)) !important;
+        width: calc(100vw + env(safe-area-inset-left, 0px) + env(safe-area-inset-right, 0px)) !important;
+        height: calc(100dvh + env(safe-area-inset-top, 0px) + env(safe-area-inset-bottom, 0px)) !important;
+      }
+
+      html.is-fullscreen .player-box .hls-video,
+      .player-box:fullscreen .hls-video,
+      .player-box:-webkit-full-screen .hls-video {
+        position: fixed !important;
+        top: calc(-1 * env(safe-area-inset-top, 0px)) !important;
+        left: calc(-1 * env(safe-area-inset-left, 0px)) !important;
+        width: calc(100vw + env(safe-area-inset-left, 0px) + env(safe-area-inset-right, 0px)) !important;
+        height: calc(100dvh + env(safe-area-inset-top, 0px) + env(safe-area-inset-bottom, 0px)) !important;
+        object-fit: cover !important;
+        background: #000 !important;
+      }
+    }
+
     /* Fixed 1280x720 virtual stage so browser zoom never changes player framing */
     .player-stage {
       position: absolute;
@@ -89,7 +153,7 @@
       background: #000;
     }
 
-    /* DTV World default crop/zoom */
+    /* PC DTV World exact original crop/zoom */
     .player-stage iframe {
       position: absolute;
       top: 0;
@@ -101,6 +165,11 @@
       background: #000;
       transform-origin: center top;
       transform: translate(0px, -96px) scale(1.162);
+    }
+    @media (max-width: 899px) {
+      .player-stage iframe {
+        transform: translate(0px, -96px) scale(1.12);
+      }
     }
     .player-stage iframe.show { display: block; }
 
@@ -793,7 +862,18 @@
     function syncPlayerStageScale() {
       if (pinchScale > 1.01) return;
       const boxW = playerBoxEl.clientWidth;
+      const boxH = playerBoxEl.clientHeight;
       if (!boxW) return;
+      const isMobileDevice = window.innerWidth < 900 || /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+      if (isMobileDevice && isInFullscreenMode() && boxH) {
+        const scaleX = boxW / 1280;
+        const scaleY = boxH / 720;
+        const fitScale = Math.max(scaleX, scaleY);
+        const offsetX = (boxW - 1280 * fitScale) / 2;
+        const offsetY = (boxH - 720 * fitScale) / 2;
+        playerStageEl.style.transform = `translate(${offsetX}px, ${offsetY}px) scale(${fitScale})`;
+        return;
+      }
       const scale = (boxW / 1280) + 0.002;
       playerStageEl.style.transform = `scale(${scale})`;
     }
@@ -952,8 +1032,8 @@
         viewportMetaEl.setAttribute(
           "content",
           isFs
-            ? "width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=5, user-scalable=yes"
-            : "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no"
+            ? "width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=5, user-scalable=yes, viewport-fit=cover"
+            : "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover"
         );
       }
       if (!isFs) {
