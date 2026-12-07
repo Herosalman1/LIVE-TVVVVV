@@ -342,24 +342,7 @@
     }
 
     .delete-done-toast {
-      position: fixed;
-      top: 18px;
-      left: 50%;
-      transform: translateX(-50%);
-      padding: 9px 16px;
-      border-radius: 999px;
-      background: #141824;
-      border: 1px solid rgba(52, 211, 153, 0.45);
-      color: #34d399;
-      font-size: 12.5px;
-      font-weight: 800;
-      letter-spacing: 0.5px;
-      z-index: 100000;
-      display: none;
-      pointer-events: none;
-    }
-    .delete-done-toast.show {
-      display: block;
+      display: none !important;
     }
 
     .wait-overlay {
@@ -857,7 +840,6 @@
         <div class="side-dblclick-zone left" id="leftFsZone"></div>
         <div class="side-dblclick-zone right" id="rightFsZone"></div>
         <div class="zoom-hud-badge" id="zoomHudBadge">1.0x</div>
-        <div class="delete-done-toast" id="deleteDoneToast">Channel Delete Done</div>
         <video
           id="hlsVideo"
           class="hls-video"
@@ -1023,8 +1005,6 @@
     const confirmChannelNameEl = document.getElementById("confirmChannelName");
     const confirmYesBtn = document.getElementById("confirmYesBtn");
     const confirmNoBtn = document.getElementById("confirmNoBtn");
-    const deleteDoneToastEl = document.getElementById("deleteDoneToast");
-    let deleteToastTimer = null;
 
     const addCardEl = document.getElementById("addCard");
     const popupHeadingEl = document.getElementById("popupHeading");
@@ -1854,7 +1834,6 @@
         renderGrid();
       }
 
-      showChannelDeleteDoneToast();
       if (!paneViewListEl.classList.contains("hidden")) {
         renderManageList(channelSearchInputEl ? channelSearchInputEl.value : "");
       }
@@ -1906,16 +1885,6 @@
       confirmDeleteCardEl.style.display = "none";
     }
 
-    function showChannelDeleteDoneToast() {
-      if (!deleteDoneToastEl) return;
-      deleteDoneToastEl.textContent = "Channel Delete Done";
-      deleteDoneToastEl.classList.add("show");
-      clearTimeout(deleteToastTimer);
-      deleteToastTimer = setTimeout(() => {
-        deleteDoneToastEl.classList.remove("show");
-      }, 1500);
-    }
-
     let clickTimestamps = [];
     secretZoneEl.addEventListener("click", (e) => {
       e.stopPropagation();
@@ -1962,7 +1931,6 @@
         renderGrid();
       }
 
-      showChannelDeleteDoneToast();
       if (!paneViewListEl.classList.contains("hidden")) {
         renderManageList(channelSearchInputEl ? channelSearchInputEl.value : "");
       }
