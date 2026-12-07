@@ -7,6 +7,7 @@
   <link rel="icon" type="image/png" href="https://crystalpng.com/wp-content/uploads/2025/10/Jio-TV-Logo-1024x1024.png" />
   <link rel="shortcut icon" type="image/png" href="https://crystalpng.com/wp-content/uploads/2025/10/Jio-TV-Logo-1024x1024.png" />
   <link rel="apple-touch-icon" href="https://crystalpng.com/wp-content/uploads/2025/10/Jio-TV-Logo-1024x1024.png" />
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.17/dist/hls.min.js"></script>
   <style>
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
     *::-webkit-scrollbar {
@@ -67,7 +68,7 @@
       width: 100%;
       max-width: 1120px;
       aspect-ratio: 16 / 9;
-      background: var(--bg-slate);
+      background: #000000;
       border-radius: 16px;
       overflow: hidden;
       border: 1px solid rgba(255, 255, 255, 0.08);
@@ -83,7 +84,7 @@
       height: 720px;
       transform-origin: top left;
       overflow: hidden;
-      background: var(--bg-slate);
+      background: #000000;
     }
 
     .player-stage iframe {
@@ -94,16 +95,34 @@
       height: 720px;
       border: 0;
       display: none;
-      background: var(--bg-slate);
+      background: #000000;
       transform-origin: center top;
       transform: translate(0px, -96px) scale(1.162);
     }
     .player-stage iframe.show { display: block; }
 
-    /* Non-DTV / Other / IPPV URLs play un-cropped & un-zoomed like standard index player */
+    /* Non-DTV embed URLs play un-cropped & un-zoomed */
     .player-box.is-other-stream .player-stage iframe {
       transform-origin: center center;
       transform: translate(0px, 0px) scale(1);
+    }
+
+    /* Direct HLS (.m3u8) / Video full-screen inside player-box */
+    .hls-video {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: none;
+      object-fit: contain;
+      background: #000000;
+      z-index: 2;
+    }
+    .hls-video.show {
+      display: block;
+    }
+    .player-box.is-hls-stream .player-stage {
+      display: none;
     }
 
     .wait-overlay {
@@ -117,7 +136,7 @@
       font-weight: 500;
       letter-spacing: 0.5px;
       color: #e5e7eb;
-      z-index: 5;
+      z-index: 6;
       pointer-events: none;
     }
     .wait-overlay.hide { display: none; }
@@ -532,6 +551,15 @@
       <div class="player-box" id="playerBox" data-source-url="https://dtvworld.in/live-tv/channel/zee-tv/300396">
         <div class="wait-overlay" id="waitOverlay">Please Wait ..</div>
         <div class="secret-click-zone" id="secretClickZone"></div>
+        <video
+          id="hlsVideo"
+          class="hls-video"
+          autoplay
+          playsinline
+          webkit-playsinline
+          controlslist="nodownload noremoteplayback noplaybackrate"
+          disablepictureinpicture
+        ></video>
         <div class="player-stage" id="playerStage">
           <iframe
             id="dtvFrame"
@@ -656,12 +684,14 @@
     let waitHideTimer = null;
     let barHideTimer = null;
     let isMuted = false;
+    let hlsInstance = null;
 
     const playerBoxEl = document.getElementById("playerBox");
     const playerStageEl = document.getElementById("playerStage");
     const gridEl = document.getElementById("vipGrid");
     const bottomScrollEl = document.getElementById("bottomScrollArea");
     const frameEl = document.getElementById("dtvFrame");
+    const videoEl = document.getElementById("hlsVideo");
     const waitEl = document.getElementById("waitOverlay");
     const secretZoneEl = document.getElementById("secretClickZone");
 
@@ -688,6 +718,71 @@
     const chUrlInputEl = document.getElementById("chUrlInput");
     const saveStatusNoteEl = document.getElementById("saveStatusNote");
 
+    function isHlsOrVideoUrl(urlStr) {
+      return /\.(m3u8|mp4|webm|ogg)(\?.*)?$/i.test(String(urlStr || ""));
+    }
+
+    function isDtvWorldUrl(urlStr) {
+      return /dtvworld\.in/i.test(String(urlStr || ""));
+    }
+
+    function destroyHls() {
+      if (hlsInstance) {
+        try {
+          hlsInstance.destroy();
+        } catch (_) {}
+        hlsInstance = null;
+      }
+      videoEl.pause();
+      videoEl.removeAttribute("src");
+      videoEl.load();
+      videoEl.classList.remove("show");
+    }
+
+    function loadHlsOrVideo(urlStr) {
+      destroyHls();
+      playerBoxEl.classList.remove("is-other-stream");
+      playerBoxEl.classList.add("is-hls-stream");
+      frameEl.classList.remove("show");
+      frameEl.src = "about:blank";
+
+      videoEl.muted = isMuted;
+      videoEl.classList.add("show");
+
+      const onReady = () => {
+        clearTimeout(waitHideTimer);
+        waitEl.classList.add("hide");
+      };
+
+      videoEl.onplaying = onReady;
+      videoEl.oncanplay = onReady;
+
+      if (window.Hls && window.Hls.isSupported() && /\.m3u8(\?.*)?$/i.test(urlStr)) {
+        hlsInstance = new window.Hls({ enableWorker: true });
+        hlsInstance.loadSource(urlStr);
+        hlsInstance.attachMedia(videoEl);
+        hlsInstance.on(window.Hls.Events.MANIFEST_PARSED, () => {
+          videoEl.play().catch(() => {});
+        });
+      } else {
+        videoEl.src = urlStr;
+        videoEl.play().catch(() => {});
+      }
+    }
+
+    function applyStreamPlayerMode(urlStr) {
+      if (isHlsOrVideoUrl(urlStr)) {
+        loadHlsOrVideo(urlStr);
+        return;
+      }
+      destroyHls();
+      playerBoxEl.classList.remove("is-hls-stream");
+      const isOther = Boolean(urlStr) && !isDtvWorldUrl(urlStr);
+      playerBoxEl.classList.toggle("is-other-stream", isOther);
+      frameEl.classList.add("show");
+      frameEl.src = urlStr;
+    }
+
     function showBottomBarTemporarily() {
       if (document.fullscreenElement || document.webkitFullscreenElement || playerBoxEl.classList.contains("is-fs")) {
         playerBoxEl.classList.remove("bar-visible");
@@ -703,12 +798,17 @@
     playerBoxEl.addEventListener("pointermove", showBottomBarTemporarily);
     playerBoxEl.addEventListener("pointerdown", showBottomBarTemporarily);
 
-    volumeBtnEl.addEventListener("click", (e) => {
-      e.stopPropagation();
-      isMuted = !isMuted;
+    function syncVolumeIcon() {
       volumeIconEl.innerHTML = isMuted
         ? '<path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z"/>'
         : '<path d="M3 10v4h4l5 5V5L7 10H3zm13.5 2c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/>';
+    }
+
+    volumeBtnEl.addEventListener("click", (e) => {
+      e.stopPropagation();
+      isMuted = !isMuted;
+      syncVolumeIcon();
+      videoEl.muted = isMuted;
       try {
         if (frameEl.contentWindow) {
           frameEl.contentWindow.postMessage({ type: "setMuted", muted: isMuted }, "*");
@@ -762,15 +862,6 @@
       }
       syncPlayerStageScale();
     });
-
-    function isDtvWorldUrl(urlStr) {
-      return /dtvworld\.in/i.test(String(urlStr || ""));
-    }
-
-    function applyStreamPlayerMode(urlStr) {
-      const isOther = Boolean(urlStr) && !isDtvWorldUrl(urlStr);
-      playerBoxEl.classList.toggle("is-other-stream", isOther);
-    }
 
     function switchPopupCategory(mode) {
       const isList = mode === "list";
@@ -1009,21 +1100,21 @@
       currentIndex = idx;
       renderGrid();
       playerBoxEl.dataset.sourceUrl = ch.url;
+
+      clearTimeout(waitHideTimer);
+      waitEl.classList.remove("hide");
       applyStreamPlayerMode(ch.url);
       syncPlayerStageScale();
       showBottomBarTemporarily();
 
-      clearTimeout(waitHideTimer);
-      waitEl.classList.remove("hide");
-      frameEl.classList.add("show");
-      frameEl.src = ch.url;
-
-      frameEl.onload = function () {
-        clearTimeout(waitHideTimer);
-        waitHideTimer = setTimeout(() => {
-          waitEl.classList.add("hide");
-        }, 700);
-      };
+      if (!isHlsOrVideoUrl(ch.url)) {
+        frameEl.onload = function () {
+          clearTimeout(waitHideTimer);
+          waitHideTimer = setTimeout(() => {
+            waitEl.classList.add("hide");
+          }, 700);
+        };
+      }
 
       waitHideTimer = setTimeout(() => {
         waitEl.classList.add("hide");
