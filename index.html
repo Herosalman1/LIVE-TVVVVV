@@ -1823,7 +1823,15 @@
     }
 
     function openDeleteConfirmModal(idx) {
-      deleteChannelImmediately(idx);
+      if (idx < 0 || idx >= channels.length) return;
+      pendingDeleteIndex = idx;
+      const displayName = toTitleCase(channels[idx].name) || "Channel";
+      confirmChannelNameEl.textContent = displayName;
+      lockCardEl.style.display = "none";
+      addCardEl.style.display = "none";
+      confirmDeleteCardEl.style.display = "flex";
+      modalEl.style.display = "flex";
+      modalEl.classList.add("open");
     }
 
     function deleteChannelImmediately(idx) {
@@ -1865,7 +1873,7 @@
       if (!isUnlockedFor24Hours()) {
         showPasswordModal("delete", idx);
       } else {
-        deleteChannelImmediately(idx);
+        openDeleteConfirmModal(idx);
       }
     }
 
@@ -1978,8 +1986,7 @@
           const idxToDelete = pendingDeleteIndex;
           postUnlockAction = "add";
           pendingDeleteIndex = -1;
-          closeCenterModal();
-          deleteChannelImmediately(idxToDelete);
+          openDeleteConfirmModal(idxToDelete);
         } else {
           postUnlockAction = "add";
           addCardEl.style.display = "flex";
